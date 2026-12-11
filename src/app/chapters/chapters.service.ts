@@ -23,6 +23,18 @@ export class ChaptersService {
       );
   }
 
+  getChaptersByBookId(bookId: number): Observable<Chapter[]> {
+    return this.httpClient
+      .get<Chapter[]>(
+        `http://localhost:3000/chapters/book/${bookId}/chapter_number`
+      )
+      .pipe(
+        catchError((error: HttpErrorResponse) => {
+          return throwError(() => error);
+        })
+      );
+  }
+
   createChapter(createChapterData: CreateChapter): Observable<Chapter> {
     return this.httpClient
       .post<Chapter>('http://localhost:3000/chapters', createChapterData)

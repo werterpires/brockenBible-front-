@@ -1,8 +1,8 @@
-import { Component, ErrorHandler } from '@angular/core';
+import { Component, inject } from '@angular/core';
 import { RouterOutlet } from '@angular/router';
 import { AlertsComponent } from './shared/components/alerts/alerts.component';
-import { GlobalErrorHandlerService } from './shared/services/global-error-handler.service';
 import { BaseComponent } from './shared/components/base/base.component';
+import { ThemeService } from './core/services/theme.service';
 
 @Component({
   selector: 'app-root',
@@ -12,5 +12,6 @@ import { BaseComponent } from './shared/components/base/base.component';
   styleUrl: './app.component.css',
 })
 export class AppComponent {
+  private readonly themeService = inject(ThemeService);
   title = 'brokenBibleFront';
 }

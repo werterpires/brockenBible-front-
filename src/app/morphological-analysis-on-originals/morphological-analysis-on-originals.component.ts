@@ -26,6 +26,14 @@ export class MorphologicalAnalysisOnOriginalsComponent {
   selectMorphologicalAnalysisOnOriginal(
     morphologicalAnalysisOnOriginal: MorphologicalAnalysisOnOriginal
   ) {
+    if (
+      this.selectedMorphologicalAnalysisOnOriginal?.morphAnalysisId ===
+      morphologicalAnalysisOnOriginal.morphAnalysisId
+    ) {
+      this.selectedMorphologicalAnalysisOnOriginal = undefined;
+      return;
+    }
+
     this.selectedMorphologicalAnalysisOnOriginal =
       morphologicalAnalysisOnOriginal;
 

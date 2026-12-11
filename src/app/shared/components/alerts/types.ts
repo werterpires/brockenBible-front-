@@ -1,6 +1,11 @@
+export type AlertType = 'error' | 'warning' | 'info' | 'success';
+
 export interface Alert {
-  type: 'error' | 'warning' | 'info' | 'success';
+  type: AlertType;
   title: string;
   description: string[];
   show: boolean;
+  duration?: number;
+  id?: string;
 }
+

@@ -1,50 +1,117 @@
-<label
-  [class]="size + '-input'"
-  (mouseenter)="errorMessagesDiv.classList.remove('hidden')"
-  (mouseleave)="errorMessagesDiv.classList.add('hidden')"
+<div
+  class="custom-input-group relative flex flex-col w-full"
+  [ngClass]="[size + '-input', wrapperSizeClasses]"
 >
-  <p [ngClass]="errorMessages.length > 0 ? 'error' : ''">{{ label }}</p>
-  <select
-    *ngIf="inputType === 'select'"
-    #customSelect
-    [value]="value"
-    [ngClass]="errorMessages.length > 0 ? 'error-input' : ''"
-    (change)="onInput($event); validate()"
-  >
-    <option value="">Escolha uma opção</option>
-    <option *ngFor="let option of selectOptions" value="{{ option.value }}">
-      {{ option.label }}
-    </option>
-  </select>
-
-  <input
-    *ngIf="inputType === 'number'"
-    type="number"
-    [ngClass]="errorMessages.length > 0 ? 'error-input' : ''"
-    [value]="value"
-    (input)="onInput($event)"
-    (blur)="validate()"
-    [placeholder]="placeholder"
-  />
-
-  <input
-    *ngIf="inputType === 'text'"
-    type="text"
-    [ngClass]="errorMessages.length > 0 ? 'error-input' : ''"
-    [value]="value"
-    (input)="onInput($event)"
-    (blur)="validate()"
-    [placeholder]="placeholder"
-  />
-
-  <div
-    #errorMessagesDiv
-    [ngStyle]="{
-      'background-color':
-        errorMessages.length > 0 ? ' var(--background-three)' : ''
+  <!-- Label with accessible link to input -->
+  <label
+    *ngIf="label"
+    [for]="inputId"
+    class="block text-xs font-semibold tracking-wider uppercase text-slate-700 dark:text-slate-300 mb-1.5 transition-colors select-none"
+    [ngClass]="{
+      'text-rose-600 dark:text-rose-400 error': errorMessages.length > 0,
+      'text-amber-600 dark:text-amber-500': isFocused && errorMessages.length === 0
     }"
-    class="hidden error-messages"
   >
-    <p *ngFor="let message of errorMessages">- {{ message }}</p>
+    <span>{{ label }}</span>
+    <span *ngIf="isRequired" class="text-rose-500 ml-0.5" title="Obrigatório">*</span>
+  </label>
+
+  <!-- Input Container -->
+  <div class="relative w-full">
+    <!-- Select Option -->
+    <select
+      *ngIf="inputType === 'select'"
+      #customSelect
+      [id]="inputId"
+      [value]="value"
+      [disabled]="disabled"
+      [attr.aria-invalid]="errorMessages.length > 0"
+      [attr.aria-describedby]="errorMessages.length > 0 ? inputId + '-errors' : (helpText ? inputId + '-help' : null)"
+      class="custom-field appearance-none px-3.5 py-2 pr-9 cursor-pointer"
+      [ngClass]="fieldClasses"
+      (change)="onInput($event); validate()"
+      (focus)="onFocus()"
+      (blur)="onBlur()"
+    >
+      <option value="">{{ placeholder || 'Escolha uma opção' }}</option>
+      <option *ngFor="let option of selectOptions" [value]="option.value">
+        {{ option.label }}
+      </option>
+    </select>
+
+    <!-- Custom Dropdown Arrow -->
+    <div
+      *ngIf="inputType === 'select'"
+      class="pointer-events-none absolute inset-y-0 right-0 flex items-center px-2.5 text-slate-400 dark:text-slate-500"
+    >
+      <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" />
+      </svg>
+    </div>
+
+    <!-- Number Input -->
+    <input
+      *ngIf="inputType === 'number'"
+      type="number"
+      [id]="inputId"
+      [value]="value"
+      [disabled]="disabled"
+      [placeholder]="placeholder"
+      [attr.aria-invalid]="errorMessages.length > 0"
+      [attr.aria-describedby]="errorMessages.length > 0 ? inputId + '-errors' : (helpText ? inputId + '-help' : null)"
+      class="custom-field px-3.5 py-2"
+      [ngClass]="fieldClasses"
+      (input)="onInput($event)"
+      (focus)="onFocus()"
+      (blur)="onBlur()"
+    />
+
+    <!-- Text Input -->
+    <input
+      *ngIf="inputType === 'text'"
+      type="text"
+      [id]="inputId"
+      [value]="value"
+      [disabled]="disabled"
+      [placeholder]="placeholder"
+      [attr.aria-invalid]="errorMessages.length > 0"
+      [attr.aria-describedby]="errorMessages.length > 0 ? inputId + '-errors' : (helpText ? inputId + '-help' : null)"
+      class="custom-field px-3.5 py-2"
+      [ngClass]="fieldClasses"
+      (input)="onInput($event)"
+      (focus)="onFocus()"
+      (blur)="onBlur()"
+    />
   </div>
-</label>
+
+  <!-- Help text -->
+  <p
+    *ngIf="helpText && errorMessages.length === 0"
+    [id]="inputId + '-help'"
+    class="mt-1 text-xs text-slate-500 dark:text-slate-400"
+  >
+    {{ helpText }}
+  </p>
+
+  <!-- Error messages -->
+  <div
+    *ngIf="errorMessages.length > 0"
+    [id]="inputId + '-errors'"
+    role="alert"
+    aria-live="polite"
+    class="mt-1.5 space-y-1"
+  >
+    <p
+      *ngFor="let message of errorMessages"
+      class="text-xs text-rose-500 dark:text-rose-400 font-medium flex items-center gap-1.5 animate-fadeIn"
+    >
+      <svg class="w-3.5 h-3.5 flex-shrink-0 text-rose-500 dark:text-rose-400" viewBox="0 0 20 20" fill="currentColor">
+        <path fill-rule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7 4a1 1 0 11-2 0 1 1 0 012 0zm-1-9a1 1 0 00-1 1v4a1 1 0 102 0V6a1 1 0 00-1-1z" clip-rule="evenodd" />
+      </svg>
+      <span>{{ message }}</span>
+    </p>
+  </div>
+
+  <!-- Legacy hidden element preserved for backward compatibility -->
+  <div #errorMessagesDiv class="hidden"></div>
+</div>

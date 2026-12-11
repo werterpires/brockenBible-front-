@@ -1,16 +1,17 @@
-import { Component, Input } from '@angular/core';
-import { VerseOnVersion } from './types';
 import { CommonModule } from '@angular/common';
+import { Component, Input, OnChanges, OnInit, SimpleChanges } from '@angular/core';
+import { FormsModule } from '@angular/forms';
+import { AlertsService } from '../shared/components/alerts/alerts.service';
 import { CustomFormComponent } from '../shared/components/custom-form/custom-form.component';
 import { CustomInputComponent } from '../shared/components/custom-input/custom-input.component';
-import { VersionsService } from '../versions/versions.service';
-import { Version } from '../verses/types';
-import { Paginator } from '../shared/types';
-import * as validators from '../shared/components/custom-input/validators';
-import * as utils from './verses-on-versions.utils';
 import { SelectOption } from '../shared/components/custom-input/types';
-import { FormsModule } from '@angular/forms';
+import * as validators from '../shared/components/custom-input/validators';
+import { Paginator } from '../shared/types';
+import { Version } from '../verses/types';
+import { VersionsService } from '../versions/versions.service';
+import { VerseOnVersion } from './types';
 import { versesOnVersionsService } from './verses-on-versions.service';
+import * as utils from './verses-on-versions.utils';
 
 @Component({
   selector: 'app-verses-on-versions',
@@ -23,14 +24,14 @@ import { versesOnVersionsService } from './verses-on-versions.service';
   ],
   templateUrl: './verses-on-versions.component.html',
   styleUrl: './verses-on-versions.component.css',
-  providers: [VersionsService],
 })
-export class VersesOnVersionsComponent {
+export class VersesOnVersionsComponent implements OnInit, OnChanges {
   @Input() versesOnVersions: VerseOnVersion[] = [];
   @Input() verseId!: number;
   createVerseOnVersionData = { ...utils.createVerseOnVersionData };
 
-  creating: boolean = false;
+  creating = false;
+  isSubmitting = false;
   versionsPaginator: Paginator = {
     limit: 100,
     offset: 0,
@@ -42,26 +43,59 @@ export class VersesOnVersionsComponent {
   versions: Version[] = [];
   selectOption: SelectOption[] = [];
 
+  min = 0;
+  max = 0;
+
   constructor(
     private readonly versionsService: VersionsService,
-    private readonly versesOnVersionsService: versesOnVersionsService
+    private readonly versesOnVersionsService: versesOnVersionsService,
+    private readonly alertsService: AlertsService
   ) {}
 
-  ngOnInit() {
+  ngOnInit(): void {
     this.getAllVersions();
-
-    this.getMinAndmax(this.versesOnVersions);
-    //sort por textNumber em ordem crescente
-    this.versesOnVersions.sort(
-      (a, b) => (a.textNumber || 0) - (b.textNumber || 0)
-    );
+    this.processVersionsSimilarity();
   }
 
-  createVerseOnVersion() {
+  ngOnChanges(changes: SimpleChanges): void {
+    if (changes['versesOnVersions']) {
+      this.processVersionsSimilarity();
+    }
+  }
+
+  processVersionsSimilarity(): void {
+    if (!this.versesOnVersions) {
+      this.versesOnVersions = [];
+    }
+
+    if (this.versesOnVersions.length > 0) {
+      this.getMinAndmax(this.versesOnVersions);
+      this.versesOnVersions.sort(
+        (a, b) => (a.textNumber || 0) - (b.textNumber || 0)
+      );
+    }
+  }
+
+  openCreateModal(): void {
+    this.createVerseOnVersionData = { ...utils.createVerseOnVersionData };
+    this.creating = true;
+  }
+
+  closeCreateModal(): void {
+    this.creating = false;
+    this.isSubmitting = false;
+    this.createVerseOnVersionData = { ...utils.createVerseOnVersionData };
+  }
+
+  createVerseOnVersion(): void {
+    if (this.isSubmitting) return;
+
+    this.isSubmitting = true;
     this.createVerseOnVersionData.verseId = this.verseId;
     this.createVerseOnVersionData.versionId = Number(
       this.createVerseOnVersionData.versionId
     );
+
     this.versesOnVersionsService
       .createVerseOnVersion(this.createVerseOnVersionData)
       .subscribe({
@@ -70,17 +104,32 @@ export class VersesOnVersionsComponent {
             (version) =>
               version.versionId === this.createVerseOnVersionData.versionId
           );
+          if (!this.versesOnVersions) {
+            this.versesOnVersions = [];
+          }
           this.versesOnVersions.push(verseOnVersion);
+          if (this.versesOnVersions.length > 0) {
+            this.getMinAndmax(this.versesOnVersions);
+          }
           this.createVerseOnVersionData = { ...utils.createVerseOnVersionData };
           this.creating = false;
+          this.isSubmitting = false;
+          this.alertsService.success(
+            'Versão vinculada',
+            'Nova versão textual adicionada com sucesso.'
+          );
         },
         error: (error) => {
-          throw error;
+          this.isSubmitting = false;
+          this.alertsService.error(
+            'Erro ao adicionar versão',
+            error?.message || 'Não foi possível vincular a versão textual.'
+          );
         },
       });
   }
 
-  getAllVersions() {
+  getAllVersions(): void {
     this.versionsService.getVersions(this.versionsPaginator).subscribe({
       next: (versions) => {
         this.versions = versions;
@@ -92,20 +141,25 @@ export class VersesOnVersionsComponent {
         });
       },
       error: (error) => {
-        throw error;
+        this.alertsService.error(
+          'Erro ao carregar versões',
+          'Não foi possível listar as versões bíblicas disponíveis.'
+        );
       },
     });
   }
 
-  textToValue(text: VerseOnVersion): number {
+  textToValue = (text: VerseOnVersion): number => {
+    if (!text?.verseText) return 0;
     const valor = text.verseText
       .split('')
       .reduce((sum, char) => sum + char.charCodeAt(0), 0);
     text.textNumber = valor;
     return valor;
-  }
+  };
 
   mapValueToHue(value: number, min: number, max: number): number {
+    if (max === min) return 180;
     return 20 + ((value - min) / (max - min)) * (340 - 20);
   }
 
@@ -122,9 +176,12 @@ export class VersesOnVersionsComponent {
     )})`;
   }
 
-  min = 0;
-  max = 0;
   getMinAndmax(phrases: VerseOnVersion[]): void {
+    if (!phrases || phrases.length === 0) {
+      this.min = 0;
+      this.max = 0;
+      return;
+    }
     const values = phrases.map(this.textToValue);
     this.min = Math.min(...values);
     this.max = Math.max(...values);
@@ -132,11 +189,10 @@ export class VersesOnVersionsComponent {
 
   assignColorsToPhrases(phrase: VerseOnVersion): string {
     const value = this.textToValue(phrase);
-    const saturation = 100,
-      lightness = 50;
+    const saturation = 100;
+    const lightness = 50;
 
     const hue = this.mapValueToHue(value, this.min, this.max);
-    const color = this.hslToRgb(hue, saturation, lightness);
-    return color;
+    return this.hslToRgb(hue, saturation, lightness);
   }
 }

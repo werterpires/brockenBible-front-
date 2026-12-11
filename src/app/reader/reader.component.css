@@ -1,0 +1,62 @@
+/* Scripture Reader Layout & Typography Fine-Tuning */
+
+.scripture-reading-flow {
+  letter-spacing: -0.01em;
+  word-spacing: 0.05em;
+  text-rendering: optimizeLegibility;
+  font-feature-settings: "kern", "liga", "calt";
+}
+
+/* Word Token Interactions */
+.reader-word {
+  position: relative;
+  border-radius: 0.25rem;
+  transition: all 140ms ease-in-out;
+}
+
+.reader-word:hover {
+  text-decoration: none;
+}
+
+/* Word with Hebrew/Greek Original Apparatus Note Attached */
+.reader-word.has-original {
+  text-decoration: underline;
+  text-decoration-style: dotted;
+  text-decoration-color: rgba(217, 119, 6, 0.65);
+  text-underline-offset: 4px;
+}
+
+/* Active Selected Word in Exegetical Mode */
+.reader-word.word-selected {
+  background-color: rgba(245, 158, 11, 0.28) !important;
+  color: #78350f !important;
+  outline: 2px solid #d97706;
+  outline-offset: 1px;
+  font-weight: 600;
+  border-radius: 0.25rem;
+}
+
+:host-context(.dark) .reader-word.word-selected {
+  background-color: rgba(245, 158, 11, 0.35) !important;
+  color: #fef3c7 !important;
+  outline-color: #fbbf24;
+}
+
+/* Custom Scrollbars for Reader Menus */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background-color: rgba(148, 163, 184, 0.4);
+  border-radius: 9999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background-color: rgba(148, 163, 184, 0.7);
+}

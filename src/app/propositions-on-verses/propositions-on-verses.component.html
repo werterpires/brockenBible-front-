@@ -1,54 +1,159 @@
-<div class="propositions-on-verse">
-  <h1>Proposições</h1>
-  <div
-    class="proposition-on-verse"
-    *ngFor="let propositionOnVerse of propositionsOnVerses"
-  >
-    <p
-      class="proposition-text"
-      (click)="selectPropositionOnVerse(propositionOnVerse)"
+<div class="space-y-3">
+  <!-- Section Header & Action Bar -->
+  <div class="flex items-center justify-between pb-2 border-b border-slate-200/70 dark:border-slate-800/80">
+    <div class="flex items-center gap-2">
+      <h4 class="text-xs font-semibold uppercase tracking-wider text-slate-700 dark:text-slate-300">
+        Proposições & Teologia
+      </h4>
+      <span
+        *ngIf="propositionsOnVerses.length"
+        class="text-[11px] font-mono px-1.5 py-0.2 rounded-full bg-amber-500/15 text-amber-700 dark:text-amber-400 font-medium"
+      >
+        {{ propositionsOnVerses.length }}
+      </span>
+    </div>
+
+    <!-- '+ Adicionar Proposição' Pill Button -->
+    <button
+      type="button"
+      (click)="openCreateModal()"
+      class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold text-amber-700 dark:text-amber-400 bg-amber-500/10 hover:bg-amber-500/20 active:bg-amber-500/30 border border-amber-500/30 hover:border-amber-500/50 shadow-xs transition-all duration-150 focus:outline-none focus:ring-2 focus:ring-amber-500/30 cursor-pointer"
     >
-      {{ propositionOnVerse.proposition?.propositionText }}
-    </p>
-    <ng-container
-      *ngIf="
-        propositionOnVerse.propositionId ===
-          selectedPropositionOnVerse?.propositionId &&
-        propositionOnVerse.proposition &&
-        propositionOnVerse.proposition.themesOnPropositions
-      "
-    >
-      <app-themes-on-propositions
-        [themesOnPropositions]="
-          propositionOnVerse.proposition.themesOnPropositions
-        "
-      ></app-themes-on-propositions>
-    </ng-container>
+      <svg class="w-3.5 h-3.5 text-amber-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M12 4v16m8-8H4" />
+      </svg>
+      <span>+ Adicionar Proposição</span>
+    </button>
   </div>
-  <img
-    class="plus-icon"
-    src="assets/icons/plusIcon.svg"
-    alt="Mais"
-    (click)="creating = true"
-  />
+
+  <!-- Empty State -->
+  <div
+    *ngIf="propositionsOnVerses.length === 0"
+    class="py-6 px-4 text-center rounded-xl border border-dashed border-slate-200 dark:border-slate-800 bg-white/40 dark:bg-academic-dark/20 space-y-2.5"
+  >
+    <div class="w-9 h-9 mx-auto rounded-full bg-amber-500/10 text-amber-500 flex items-center justify-center">
+      <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 11-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z" />
+      </svg>
+    </div>
+    <p class="text-xs text-slate-500 dark:text-slate-400">
+      Nenhuma proposição sintático-teológica vinculada a este versículo.
+    </p>
+    <button
+      type="button"
+      (click)="openCreateModal()"
+      class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold text-amber-700 dark:text-amber-400 bg-amber-500/10 hover:bg-amber-500/20 border border-amber-500/30 transition-all cursor-pointer"
+    >
+      <svg class="w-3.5 h-3.5 text-amber-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M12 4v16m8-8H4" />
+      </svg>
+      <span>Cadastrar Primeira Proposição</span>
+    </button>
+  </div>
+
+  <!-- Propositions Cards List -->
+  <div *ngIf="propositionsOnVerses.length > 0" class="space-y-3">
+    <div
+      *ngFor="let propositionOnVerse of propositionsOnVerses; let i = index"
+      class="rounded-xl border transition-all duration-200 overflow-hidden"
+      [ngClass]="{
+        'bg-white dark:bg-academic-dark border-amber-500/50 shadow-sm ring-1 ring-amber-500/20': selectedPropositionOnVerse?.propositionId === propositionOnVerse.propositionId,
+        'bg-white/80 dark:bg-academic-dark/70 border-slate-200/80 dark:border-slate-800/80 hover:border-amber-500/30 shadow-2xs': selectedPropositionOnVerse?.propositionId !== propositionOnVerse.propositionId
+      }"
+    >
+      <!-- Clickable Proposition Header Row -->
+      <div
+        (click)="selectPropositionOnVerse(propositionOnVerse)"
+        (keydown.enter)="selectPropositionOnVerse(propositionOnVerse)"
+        (keydown.space)="selectPropositionOnVerse(propositionOnVerse); $event.preventDefault()"
+        tabindex="0"
+        role="button"
+        [attr.aria-expanded]="selectedPropositionOnVerse?.propositionId === propositionOnVerse.propositionId"
+        [attr.aria-controls]="'prop-themes-' + propositionOnVerse.propositionId"
+        [attr.aria-label]="'Alternar temas da proposição ' + (i + 1)"
+        class="p-3.5 cursor-pointer select-none space-y-2 focus:outline-none focus:ring-1 focus:ring-amber-500/40"
+      >
+        <div class="flex items-center justify-between gap-2">
+          <div class="flex items-center gap-2">
+            <span class="px-2 py-0.5 rounded text-[10px] font-mono font-bold bg-amber-500/15 text-amber-700 dark:text-amber-400 border border-amber-500/25">
+              Proposição {{ i + 1 }}
+            </span>
+            <span class="text-[10px] text-slate-400 dark:text-slate-500 font-mono">
+              #{{ propositionOnVerse.propositionId }}
+            </span>
+          </div>
+
+          <div class="flex items-center gap-1.5 text-xs text-slate-400 dark:text-slate-500">
+            <span class="text-[11px] hidden sm:inline">
+              {{ selectedPropositionOnVerse?.propositionId === propositionOnVerse.propositionId ? 'Ocultar temas' : 'Ver temas' }}
+            </span>
+            <svg
+              class="w-3.5 h-3.5 transition-transform duration-200"
+              [ngClass]="{
+                'rotate-180 text-amber-500': selectedPropositionOnVerse?.propositionId === propositionOnVerse.propositionId,
+                'text-slate-400': selectedPropositionOnVerse?.propositionId !== propositionOnVerse.propositionId
+              }"
+              fill="none"
+              viewBox="0 0 24 24"
+              stroke="currentColor"
+            >
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" />
+            </svg>
+          </div>
+        </div>
+
+        <blockquote class="font-serif text-sm sm:text-base text-slate-800 dark:text-slate-100 italic leading-relaxed pl-3 border-l-2 border-amber-500">
+          "{{ propositionOnVerse.proposition?.propositionText }}"
+        </blockquote>
+      </div>
+
+      <!-- Attached Theological Themes Section -->
+      <div
+        *ngIf="selectedPropositionOnVerse?.propositionId === propositionOnVerse.propositionId"
+        id="prop-themes-{{ propositionOnVerse.propositionId }}"
+        class="border-t border-slate-200/70 dark:border-slate-800/70 p-3 sm:p-3.5 bg-slate-50/70 dark:bg-slate-950/40 space-y-2.5"
+      >
+        <div class="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-slate-600 dark:text-slate-400">
+          <svg class="w-3.5 h-3.5 text-amber-500" viewBox="0 0 20 20" fill="currentColor">
+            <path fill-rule="evenodd" d="M17.707 9.293a1 1 0 010 1.414l-7 7a1 1 0 01-1.414 0l-7-7A.997.997 0 012 10V5a3 3 0 013-3h5c.256 0 .512.098.707.293l7 7zM5 6a1 1 0 100-2 1 1 0 000 2z" clip-rule="evenodd" />
+          </svg>
+          <span>Temas Teológicos Associados</span>
+        </div>
+
+        <app-themes-on-propositions
+          *ngIf="propositionOnVerse.proposition?.themesOnPropositions"
+          [themesOnPropositions]="propositionOnVerse.proposition!.themesOnPropositions!"
+        ></app-themes-on-propositions>
+      </div>
+    </div>
+  </div>
 </div>
+
+<!-- Modal de Criação de Proposição -->
 <ng-container *ngIf="creating">
   <app-custom-form
-    (cancelEmmitter)="creating = false"
+    title="Nova Proposição Teológica"
+    subtitle="Defina uma unidade sintática e teológica de raciocínio para este versículo"
+    saveText="Salvar Proposição"
+    cancelText="Cancelar"
+    [isSubmitting]="isSubmitting"
+    (cancelEmmitter)="closeCreateModal()"
     (saveEmmitter)="createProposition()"
   >
-    <div class="form-section">
-      <app-custom-input
-        [customValidators]="[
-          validators.required(),
-          validators.minMaxLength(5, 255)
-        ]"
-        [(ngModel)]="createPropositionData.propositionText"
-        [inputType]="'text'"
-        [label]="'Texto da proposição'"
-        [placeholder]="'Houve um princípio.'"
-        [size]="'huge'"
-      ></app-custom-input>
+    <div class="space-y-4">
+      <div class="form-section">
+        <app-custom-input
+          [customValidators]="[
+            validators.required(),
+            validators.minMaxLength(5, 255)
+          ]"
+          [(ngModel)]="createPropositionData.propositionText"
+          [inputType]="'text'"
+          [label]="'Texto da Proposição'"
+          [placeholder]="'Ex: No princípio Deus estabeleceu todas as coisas.'"
+          [size]="'huge'"
+        ></app-custom-input>
+      </div>
     </div>
   </app-custom-form>
 </ng-container>

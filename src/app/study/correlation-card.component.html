@@ -1,0 +1,102 @@
+<section
+  class="flex flex-col rounded-2xl border border-slate-200 dark:border-slate-800 bg-white/50 dark:bg-academic-dark/50 overflow-hidden"
+  [attr.aria-label]="title"
+  [attr.aria-busy]="loading"
+  data-testid="correlation-card"
+>
+  <!-- Header -->
+  <header class="flex items-center gap-3 px-5 py-4 border-b border-slate-200 dark:border-slate-800">
+    <div class="w-9 h-9 shrink-0 rounded-lg border flex items-center justify-center" [ngClass]="classes.iconBox">
+      <ng-container [ngSwitch]="icon">
+        <svg *ngSwitchCase="'theme'" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 7h.01M7 3h5a1.99 1.99 0 011.414.586l7 7a2 2 0 010 2.828l-5 5a2 2 0 01-2.828 0l-7-7A2 2 0 013 12V7a4 4 0 014-4z" />
+        </svg>
+        <svg *ngSwitchCase="'original'" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 5h12M9 3v2m1.048 9.5A18.022 18.022 0 016.412 9m6.088 9h7M11 21l5-10 5 10M12.751 5C11.783 10.77 8.07 15.61 3 18.129" />
+        </svg>
+        <svg *ngSwitchCase="'root'" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 3v9m0 0l-4 4m4-4l4 4m-4 5v-1" />
+        </svg>
+        <svg *ngSwitchCase="'group'" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zm10 0a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zm10 0a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z" />
+        </svg>
+      </ng-container>
+    </div>
+    <h3 class="font-serif text-base font-semibold text-slate-900 dark:text-slate-100 flex-1">{{ title }}</h3>
+    <span
+      *ngIf="!loading"
+      class="px-2 py-0.5 rounded-full border text-[11px] font-mono font-semibold"
+      [ngClass]="classes.badge"
+      data-testid="correlation-count"
+    >
+      {{ items.length }}
+    </span>
+  </header>
+
+  <!-- Loading skeleton -->
+  <div *ngIf="loading" class="p-5 space-y-4" data-testid="correlation-skeleton" aria-hidden="true">
+    <div *ngFor="let row of skeletonRows" class="animate-pulse space-y-2">
+      <div class="flex items-center justify-between gap-4">
+        <div class="h-3.5 w-1/2 rounded bg-slate-200 dark:bg-slate-700/70"></div>
+        <div class="h-3 w-8 rounded bg-slate-200 dark:bg-slate-700/70"></div>
+      </div>
+      <div class="h-2.5 w-3/4 rounded bg-slate-200/70 dark:bg-slate-800"></div>
+      <div class="h-1.5 w-full rounded-full bg-slate-200 dark:bg-slate-800"></div>
+    </div>
+  </div>
+
+  <!-- Empty state -->
+  <p
+    *ngIf="!loading && items.length === 0"
+    class="px-5 py-10 text-center text-sm text-slate-500 dark:text-slate-400"
+    data-testid="correlation-empty"
+  >
+    {{ emptyMessage }}
+  </p>
+
+  <!-- Items -->
+  <ul *ngIf="!loading && items.length > 0" class="p-5 space-y-4">
+    <li *ngFor="let item of items; trackBy: trackById" class="space-y-1.5" data-testid="correlation-item">
+      <div class="flex items-baseline justify-between gap-3">
+        <div class="min-w-0 flex-1 flex flex-wrap items-baseline gap-x-2">
+          <span
+            class="font-serif text-sm font-semibold text-slate-900 dark:text-slate-100 break-words"
+            [class.text-right]="isRtl(item.label)"
+            [class.font-scripture]="isRtl(item.label)"
+            [attr.dir]="isRtl(item.label) ? 'rtl' : null"
+            [attr.lang]="isRtl(item.label) ? 'he' : null"
+            data-testid="correlation-label"
+          >{{ item.label }}</span>
+          <span
+            *ngIf="item.tag"
+            class="px-1.5 py-px rounded border text-[10px] font-mono"
+            [ngClass]="classes.badge"
+            [attr.dir]="isRtl(item.tag) ? 'rtl' : null"
+            data-testid="correlation-tag"
+          >{{ item.tag }}</span>
+        </div>
+        <span class="shrink-0 text-xs font-mono font-semibold text-slate-600 dark:text-slate-300" data-testid="correlation-occurrences">
+          {{ item.occurrences }}
+        </span>
+      </div>
+      <p *ngIf="item.secondary" class="text-xs text-slate-500 dark:text-slate-400 leading-snug line-clamp-2">
+        {{ item.secondary }}
+      </p>
+      <div
+        class="h-1.5 w-full rounded-full bg-slate-200 dark:bg-slate-800 overflow-hidden"
+        role="progressbar"
+        aria-valuemin="0"
+        [attr.aria-valuemax]="maxOccurrences"
+        [attr.aria-valuenow]="item.occurrences"
+        [attr.aria-label]="item.occurrences + (item.occurrences === 1 ? ' ocorrência' : ' ocorrências') + ' de ' + item.label"
+      >
+        <div
+          class="h-full rounded-full transition-[width] duration-500"
+          [ngClass]="classes.bar"
+          [style.width.%]="widthFor(item)"
+          data-testid="correlation-bar"
+        ></div>
+      </div>
+    </li>
+  </ul>
+</section>

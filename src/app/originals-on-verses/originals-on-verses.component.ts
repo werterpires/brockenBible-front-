@@ -1,9 +1,10 @@
-import { Component, Input } from '@angular/core';
-import { OriginalOnVerse } from './types';
 import { CommonModule } from '@angular/common';
-import { OriginalsOnVersesService } from './originals-on-verses.service';
+import { Component, Input } from '@angular/core';
 import { MorphologicalAnalysisOnOriginalsComponent } from '../morphological-analysis-on-originals/morphological-analysis-on-originals.component';
 import { RootsComponent } from '../roots/roots.component';
+import { AlertsService } from '../shared/components/alerts/alerts.service';
+import { OriginalsOnVersesService } from './originals-on-verses.service';
+import { OriginalOnVerse } from './types';
 
 @Component({
   selector: 'app-originals-on-verses',
@@ -21,10 +22,30 @@ export class OriginalsOnVersesComponent {
   selectedOriginalOnVerse: OriginalOnVerse | undefined;
 
   constructor(
-    private readonly originalsOnVersesService: OriginalsOnVersesService
+    private readonly originalsOnVersesService: OriginalsOnVersesService,
+    private readonly alertsService: AlertsService
   ) {}
 
-  selectOriginalOnVerse(originalOnVerse: OriginalOnVerse) {
+  isHebrewText(text?: string): boolean {
+    if (!text) return false;
+    return /[\u0590-\u05FF]/.test(text);
+  }
+
+  addOriginalTerm(): void {
+    this.alertsService.info(
+      'Aparato Original',
+      'O cadastro e alinhamento de termos no aparato original com lemas e morfologia é gerenciado pelo workspace de estudo exegético.'
+    );
+  }
+
+  selectOriginalOnVerse(originalOnVerse: OriginalOnVerse): void {
+    if (
+      this.selectedOriginalOnVerse?.originalId === originalOnVerse.originalId
+    ) {
+      this.selectedOriginalOnVerse = undefined;
+      return;
+    }
+
     this.selectedOriginalOnVerse = originalOnVerse;
     this.originalsOnVersesService
       .getAllMorphologicalAnalysisOnOriginalsByOriginalId(
@@ -47,7 +68,11 @@ export class OriginalsOnVersesComponent {
           this.selectedOriginalOnVerse = originalOnVerse;
         },
         error: (error) => {
-          throw error;
+          this.alertsService.error(
+            'Erro ao carregar morfologia',
+            error?.message ||
+              'Não foi possível carregar a análise morfológica do termo original.'
+          );
         },
       });
   }

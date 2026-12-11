@@ -1,12 +1,16 @@
-<div class="root-on-etymological-groups">
+<div class="space-y-1.5">
   <div
-    class="root-on-etymological-group"
+    class="p-2 rounded-lg bg-emerald-500/5 dark:bg-emerald-950/20 border border-emerald-500/20 text-xs"
     *ngFor="let etymologicalGroup of rootOnEtymologicalGroups"
   >
-    <p>
-      {{ etymologicalGroup.etymGroup?.etymGroupName }}:
+    <div class="font-semibold text-emerald-800 dark:text-emerald-300">
+      {{ etymologicalGroup.etymGroup?.etymGroupName }}
+    </div>
+    <div *ngIf="etymologicalGroup.etymGroup?.etymGroupDescription" class="text-slate-600 dark:text-slate-400">
       {{ etymologicalGroup.etymGroup?.etymGroupDescription }}
-    </p>
-    <p>Raiz: {{ etymologicalGroup.etymGroup?.groupRoot }}</p>
+    </div>
+    <div *ngIf="etymologicalGroup.etymGroup?.groupRoot" class="text-[11px] font-mono text-emerald-600 dark:text-emerald-400 mt-0.5">
+      Raiz do grupo: {{ etymologicalGroup.etymGroup?.groupRoot }}
+    </div>
   </div>
 </div>

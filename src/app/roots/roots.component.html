@@ -1,12 +1,20 @@
-<div class="roots">
-  <div class="root">
-    <p class="root-word" (click)="getEtymologicalGroups()">
-      {{ root?.rootWord }}: {{ root?.rootMeaning }}
-    </p>
-    <ng-container *ngIf="root && root.rootOnEtymologicalGroups">
-      <app-roots-on-etymological-groups
-        [rootOnEtymologicalGroups]="root.rootOnEtymologicalGroups"
-      ></app-roots-on-etymological-groups>
-    </ng-container>
+<div class="inline-flex flex-col gap-1">
+  <button
+    type="button"
+    (click)="getEtymologicalGroups()"
+    class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded text-[11px] font-mono font-medium text-emerald-700 dark:text-emerald-300 hover:text-emerald-800 dark:hover:text-emerald-200 bg-emerald-500/10 hover:bg-emerald-500/20 active:bg-emerald-500/30 border border-emerald-500/25 transition-colors cursor-pointer focus:outline-none focus:ring-1 focus:ring-emerald-500/40"
+    title="Ver grupos etimológicos da raiz"
+    aria-label="Ver grupos etimológicos da raiz"
+  >
+    <span>Grupos Etimológicos</span>
+    <svg class="w-3 h-3 text-emerald-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" />
+    </svg>
+  </button>
+
+  <div *ngIf="root && root.rootOnEtymologicalGroups" class="pt-1">
+    <app-roots-on-etymological-groups
+      [rootOnEtymologicalGroups]="root.rootOnEtymologicalGroups"
+    ></app-roots-on-etymological-groups>
   </div>
 </div>

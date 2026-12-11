@@ -1,0 +1,474 @@
+<!-- Backdrop Overlay -->
+<div
+  *ngIf="isOpen"
+  class="fixed inset-0 z-40 bg-slate-900/50 dark:bg-black/70 backdrop-blur-xs transition-opacity duration-300 animate-in fade-in"
+  (click)="onClose()"
+  aria-hidden="true"
+></div>
+
+<!-- Collapsible Side Drawer -->
+<aside
+  class="fixed inset-y-0 right-0 z-50 w-full sm:w-[500px] md:w-[560px] lg:w-[620px] bg-white dark:bg-academic-exegetical-surface border-l border-slate-200 dark:border-slate-800 shadow-2xl flex flex-col transform transition-transform duration-300 ease-in-out"
+  [class.translate-x-0]="isOpen"
+  [class.translate-x-full]="!isOpen"
+  [attr.aria-hidden]="!isOpen"
+  role="dialog"
+  aria-label="Aparato Exegético e Morfológico"
+>
+  <!-- Drawer Header -->
+  <header class="p-4 sm:p-5 border-b border-slate-200 dark:border-slate-800 bg-slate-50/80 dark:bg-academic-dark/80 backdrop-blur flex items-center justify-between gap-3">
+    <div class="flex items-center gap-2.5">
+      <!-- Exegetical Codex Icon -->
+      <div class="w-9 h-9 rounded-xl bg-amber-500/15 text-amber-600 dark:text-amber-400 border border-amber-500/30 flex items-center justify-center shadow-xs">
+        <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253" />
+        </svg>
+      </div>
+
+      <div>
+        <h2 class="text-sm sm:text-base font-bold font-serif text-slate-800 dark:text-slate-100 flex items-center gap-2">
+          Workspace Exegético
+          <span class="text-[10px] font-sans font-semibold uppercase tracking-wider px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-700 dark:text-amber-400 border border-amber-500/25">
+            Aparato
+          </span>
+        </h2>
+        <p class="text-xs text-slate-500 dark:text-slate-400 font-sans">
+          <span *ngIf="selectedBook">{{ selectedBook.bookReducedName }}</span>
+          <span *ngIf="selectedChapter"> {{ selectedChapter.chapterNumber }}</span>
+          <span *ngIf="selectedVerse">:{{ selectedVerse.verseNumber }}</span>
+          <span *ngIf="selectedWord?.cleanWord" class="ml-1 text-amber-600 dark:text-amber-400 font-medium">
+            · "{{ selectedWord?.cleanWord }}" (#{{ selectedWord?.wordPosition }})
+          </span>
+        </p>
+      </div>
+    </div>
+
+    <!-- Close Button -->
+    <button
+      type="button"
+      (click)="onClose()"
+      class="p-2 rounded-xl text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 hover:bg-slate-200/60 dark:hover:bg-slate-800 transition focus:outline-none focus:ring-2 focus:ring-amber-500"
+      title="Fechar drawer (Esc)"
+      aria-label="Fechar painel exegético"
+    >
+      <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" viewBox="0 0 20 20" fill="currentColor">
+        <path d="M6.28 5.22a.75.75 0 00-1.06 1.06L8.94 10l-3.72 3.72a.75.75 0 101.06 1.06L10 11.06l3.72 3.72a.75.75 0 101.06-1.06L11.06 10l3.72-3.72a.75.75 0 00-1.06-1.06L10 8.94 6.28 5.22z"/>
+      </svg>
+    </button>
+  </header>
+
+  <!-- Segmented Tabs Navigation -->
+  <nav class="flex border-b border-slate-200 dark:border-slate-800 bg-slate-100/60 dark:bg-academic-dark/40 px-4 pt-2 gap-2" role="tablist">
+    <!-- Morphology Tab Button -->
+    <button
+      type="button"
+      role="tab"
+      [attr.aria-selected]="activeTab() === 'morphology'"
+      (click)="setTab('morphology')"
+      class="flex-1 pb-2.5 pt-2 text-xs sm:text-sm font-semibold border-b-2 transition flex items-center justify-center gap-2"
+      [ngClass]="{
+        'border-amber-500 text-amber-700 dark:text-amber-400 bg-white/60 dark:bg-academic-exegetical-surface/80 rounded-t-lg': activeTab() === 'morphology',
+        'border-transparent text-slate-500 dark:text-slate-400 hover:text-slate-700 dark:hover:text-slate-300': activeTab() !== 'morphology'
+      }"
+    >
+      <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 text-violet-500 dark:text-violet-400" viewBox="0 0 20 20" fill="currentColor">
+        <path fill-rule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7-4a1 1 0 11-2 0 1 1 0 012 0zM9 9a.75.75 0 000 1.5h.253a.25.25 0 01.244.304l-.459 2.066A1.75 1.75 0 0010.747 15H11a.75.75 0 000-1.5h-.253a.25.25 0 01-.244-.304l.459-2.066A1.75 1.75 0 009.253 9H9z" clip-rule="evenodd" />
+      </svg>
+      <span>Morfologia & Lemas</span>
+      <span *ngIf="morphologyAnalyses().length > 0" class="text-[10px] px-1.5 py-0.2 rounded-full bg-violet-500/15 text-violet-700 dark:text-violet-300">
+        {{ morphologyAnalyses().length }}
+      </span>
+    </button>
+
+    <!-- Propositions Tab Button -->
+    <button
+      type="button"
+      role="tab"
+      [attr.aria-selected]="activeTab() === 'propositions'"
+      (click)="setTab('propositions')"
+      class="flex-1 pb-2.5 pt-2 text-xs sm:text-sm font-semibold border-b-2 transition flex items-center justify-center gap-2"
+      [ngClass]="{
+        'border-amber-500 text-amber-700 dark:text-amber-400 bg-white/60 dark:bg-academic-exegetical-surface/80 rounded-t-lg': activeTab() === 'propositions',
+        'border-transparent text-slate-500 dark:text-slate-400 hover:text-slate-700 dark:hover:text-slate-300': activeTab() !== 'propositions'
+      }"
+    >
+      <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 text-amber-500 dark:text-amber-400" viewBox="0 0 20 20" fill="currentColor">
+        <path d="M10 2a.75.75 0 01.75.75v1.5a.75.75 0 01-1.5 0v-1.5A.75.75 0 0110 2zM10 15a.75.75 0 01.75.75v1.5a.75.75 0 01-1.5 0v-1.5A.75.75 0 0110 15zM4.75 10a.75.75 0 01-.75.75h-1.5a.75.75 0 010-1.5h1.5a.75.75 0 01.75.75zM17.25 10a.75.75 0 01-.75.75h-1.5a.75.75 0 010-1.5h1.5a.75.75 0 01.75.75z" />
+        <path fill-rule="evenodd" d="M6.28 6.28a.75.75 0 011.06 0l1.44 1.44a.75.75 0 01-1.06 1.06L6.28 7.34a.75.75 0 010-1.06zm7.44 7.44a.75.75 0 011.06 0l1.44 1.44a.75.75 0 01-1.06 1.06l-1.44-1.44a.75.75 0 010-1.06zM7.34 13.72a.75.75 0 010 1.06l-1.44 1.44a.75.75 0 01-1.06-1.06l1.44-1.44a.75.75 0 011.06 0zm7.44-7.44a.75.75 0 010 1.06l-1.44 1.44a.75.75 0 11-1.06-1.06l1.44-1.44a.75.75 0 011.06 0z" clip-rule="evenodd" />
+      </svg>
+      <span>Proposições & Teologia</span>
+      <span *ngIf="propositions().length > 0" class="text-[10px] px-1.5 py-0.2 rounded-full bg-amber-500/15 text-amber-700 dark:text-amber-400">
+        {{ propositions().length }}
+      </span>
+    </button>
+  </nav>
+
+  <!-- Drawer Scrollable Content -->
+  <div class="flex-1 overflow-y-auto p-4 sm:p-6 space-y-6">
+
+    <!-- ============================================================== -->
+    <!-- TAB 1: MORPHOLOGY & ORIGINAL LEMMAS                           -->
+    <!-- ============================================================== -->
+    <div *ngIf="activeTab() === 'morphology'" class="space-y-6 animate-in fade-in duration-200">
+
+      <!-- Verse Apparatus Navigator (all original words in this verse) -->
+      <div *ngIf="selectedVerse?.originalsOnVerse && (selectedVerse?.originalsOnVerse)!.length > 0" class="space-y-2">
+        <div class="flex items-center justify-between text-xs text-slate-500 dark:text-slate-400">
+          <span class="font-semibold uppercase tracking-wider text-[11px] text-slate-600 dark:text-slate-300">
+            Lemas Originais no Versículo ({{ selectedVerse?.originalsOnVerse?.length }})
+          </span>
+          <span class="text-[10px] text-slate-400">Clique para inspecionar</span>
+        </div>
+
+        <div class="flex flex-wrap gap-1.5 max-h-36 overflow-y-auto p-2 rounded-xl bg-slate-50 dark:bg-academic-dark-900 border border-slate-200 dark:border-slate-800">
+          <button
+            *ngFor="let orig of selectedVerse?.originalsOnVerse"
+            type="button"
+            (click)="selectOriginal(orig)"
+            class="px-2.5 py-1.5 rounded-lg text-xs font-serif transition flex items-center gap-1.5 border"
+            [ngClass]="{
+              'bg-amber-500/15 border-amber-500/40 text-amber-800 dark:text-amber-300 font-bold shadow-xs': activeOriginal()?.originalId === orig.originalId,
+              'bg-white dark:bg-academic-exegetical-surface border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-300 hover:border-amber-500/30 hover:bg-slate-100 dark:hover:bg-slate-800': activeOriginal()?.originalId !== orig.originalId
+            }"
+            [attr.dir]="isHebrewText(orig.original?.originalName) ? 'rtl' : 'ltr'"
+          >
+            <span class="text-xs text-slate-400 font-sans">#{{ orig.wordPosition }}</span>
+            <span class="font-bold text-sky-600 dark:text-sky-400">{{ orig.original?.originalName }}</span>
+            <span *ngIf="orig.original?.originalMeaning" class="text-[10px] text-slate-500 dark:text-slate-400 font-sans truncate max-w-[100px]">
+              ({{ orig.original?.originalMeaning }})
+            </span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Active Original Term Highlight Card -->
+      <div *ngIf="activeOriginal()" class="p-5 rounded-2xl bg-gradient-to-br from-slate-50 via-white to-amber-50/20 dark:from-academic-dark dark:via-academic-exegetical-surface dark:to-academic-dark border border-amber-500/30 shadow-sm space-y-4">
+        <!-- Top row: Original name and Strong ID -->
+        <div class="flex items-start justify-between gap-3">
+          <div>
+            <span class="text-[10px] uppercase font-bold tracking-wider text-amber-700 dark:text-amber-400">
+              Lema Original
+            </span>
+            <div
+              class="text-3xl font-serif font-bold text-sky-600 dark:text-sky-400 tracking-wide mt-0.5"
+              [attr.dir]="isHebrewText(activeOriginal()?.original?.originalName) ? 'rtl' : 'ltr'"
+            >
+              {{ activeOriginal()?.original?.originalName }}
+            </div>
+          </div>
+
+          <div class="flex flex-col items-end gap-1">
+            <span class="px-2 py-0.5 rounded-md text-[11px] font-mono font-bold bg-emerald-500/15 text-emerald-700 dark:text-emerald-400 border border-emerald-500/25">
+              ID #{{ activeOriginal()?.original?.originalId }}
+            </span>
+            <span *ngIf="activeOriginal()?.wordPosition" class="text-[10px] text-slate-400">
+              Posição: {{ activeOriginal()?.wordPosition }}
+            </span>
+          </div>
+        </div>
+
+        <!-- Meaning / Gloss -->
+        <div *ngIf="activeOriginal()?.original?.originalMeaning" class="text-sm text-slate-700 dark:text-slate-200">
+          <span class="font-semibold text-slate-500 dark:text-slate-400">Significado Primário:</span>
+          <span class="ml-1 font-medium">{{ activeOriginal()?.original?.originalMeaning }}</span>
+        </div>
+
+        <!-- Root Card -->
+        <div *ngIf="activeOriginal()?.original?.root" class="p-3 rounded-xl bg-slate-100/80 dark:bg-academic-dark-800/80 border border-slate-200 dark:border-slate-700/60 flex items-center justify-between gap-3">
+          <div class="flex items-center gap-2">
+            <span class="text-xs font-semibold text-slate-500 dark:text-slate-400">Raiz Etimológica:</span>
+            <span
+              class="font-serif font-bold text-sm text-emerald-600 dark:text-emerald-400"
+              [attr.dir]="isHebrewText(activeOriginal()?.original?.root?.rootWord) ? 'rtl' : 'ltr'"
+            >
+              {{ activeOriginal()?.original?.root?.rootWord }}
+            </span>
+          </div>
+          <span *ngIf="activeOriginal()?.original?.root?.rootMeaning" class="text-xs text-slate-600 dark:text-slate-400 italic">
+            "{{ activeOriginal()?.original?.root?.rootMeaning }}"
+          </span>
+        </div>
+
+        <!-- Apparatus Variant Note -->
+        <div *ngIf="activeOriginal()?.apparatus" class="p-3 rounded-xl bg-amber-500/10 dark:bg-amber-400/5 border-l-4 border-amber-500 space-y-1">
+          <div class="text-[10px] uppercase font-bold tracking-wider text-amber-700 dark:text-amber-400 flex items-center gap-1">
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5" viewBox="0 0 20 20" fill="currentColor">
+              <path fill-rule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7-4a1 1 0 11-2 0 1 1 0 012 0zM9 9a.75.75 0 000 1.5h.253a.25.25 0 01.244.304l-.459 2.066A1.75 1.75 0 0010.747 15H11a.75.75 0 000-1.5h-.253a.25.25 0 01-.244-.304l.459-2.066A1.75 1.75 0 009.253 9H9z" clip-rule="evenodd" />
+            </svg>
+            Nota de Aparato Crítico
+          </div>
+          <p class="text-xs text-slate-700 dark:text-slate-300 font-serif italic">
+            "{{ activeOriginal()?.apparatus }}"
+          </p>
+        </div>
+
+        <!-- Quick Copy Lemma Button -->
+        <div class="pt-1 flex justify-end">
+          <button
+            type="button"
+            (click)="copyLemmaCitation()"
+            class="inline-flex items-center gap-1.5 text-xs text-amber-600 dark:text-amber-400 hover:text-amber-700 dark:hover:text-amber-300 font-semibold transition"
+          >
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5" viewBox="0 0 20 20" fill="currentColor">
+              <path d="M7 3.5A1.5 1.5 0 018.5 2h3.879a1.5 1.5 0 011.06.44l3.122 3.12a1.5 1.5 0 01.439 1.061V16.5A1.5 1.5 0 0115.5 18h-7A1.5 1.5 0 017 16.5v-13z"/>
+              <path d="M5 6.5A1.5 1.5 0 003.5 8v10.5A1.5 1.5 0 005 20h7a1.5 1.5 0 001.5-1.5v-1H7A2.5 2.5 0 014.5 15V6.5h.5z"/>
+            </svg>
+            Copiar Lema & Referência
+          </button>
+        </div>
+      </div>
+
+      <!-- No Active Original Selected -->
+      <div *ngIf="!activeOriginal()" class="p-6 rounded-2xl bg-slate-50 dark:bg-academic-dark border border-slate-200 dark:border-slate-800 text-center space-y-2">
+        <svg xmlns="http://www.w3.org/2000/svg" class="w-8 h-8 mx-auto text-slate-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253" />
+        </svg>
+        <p class="text-sm font-serif font-semibold text-slate-700 dark:text-slate-300">
+          Nenhum lema original selecionado
+        </p>
+        <p class="text-xs text-slate-500 dark:text-slate-400 max-w-sm mx-auto">
+          Selecione uma palavra no texto bíblico ou escolha um dos lemas listados no topo para inspecionar a análise morfológica.
+        </p>
+      </div>
+
+      <!-- Morphological Analysis & Grammatical Tags Section -->
+      <div class="space-y-3">
+        <div class="flex items-center justify-between">
+          <h3 class="text-xs uppercase font-bold tracking-wider text-slate-600 dark:text-slate-300 flex items-center gap-2">
+            <span class="w-2 h-2 rounded-full bg-violet-500"></span>
+            Análise Morfológica & Tags Gramaticais
+          </h3>
+          <span *ngIf="isLoadingMorphology()" class="text-xs text-amber-600 dark:text-amber-400 font-sans flex items-center gap-1.5">
+            <svg class="animate-spin h-3.5 w-3.5" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+              <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+              <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8H4z"></path>
+            </svg>
+            Carregando morfologia...
+          </span>
+        </div>
+
+        <!-- Skeleton Loading for Morphology -->
+        <div *ngIf="isLoadingMorphology()" class="space-y-3">
+          <div class="p-4 rounded-xl bg-slate-50 dark:bg-academic-dark border border-slate-200 dark:border-slate-800 animate-pulse space-y-3">
+            <div class="h-4 bg-slate-200 dark:bg-slate-700 rounded w-1/3"></div>
+            <div class="grid grid-cols-2 gap-2">
+              <div class="h-8 bg-slate-200 dark:bg-slate-700 rounded-lg"></div>
+              <div class="h-8 bg-slate-200 dark:bg-slate-700 rounded-lg"></div>
+              <div class="h-8 bg-slate-200 dark:bg-slate-700 rounded-lg"></div>
+              <div class="h-8 bg-slate-200 dark:bg-slate-700 rounded-lg"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Morphology Error State -->
+        <div *ngIf="morphologyError() && !isLoadingMorphology()" class="p-4 rounded-xl bg-rose-50 dark:bg-rose-950/30 border border-rose-200 dark:border-rose-800/50 text-xs text-rose-700 dark:text-rose-300">
+          {{ morphologyError() }}
+        </div>
+
+        <!-- Empty State (No analysis in DB yet) -->
+        <div
+          *ngIf="activeOriginal() && morphologyAnalyses().length === 0 && !isLoadingMorphology() && !morphologyError()"
+          class="p-5 rounded-xl bg-slate-50 dark:bg-academic-dark border border-dashed border-slate-300 dark:border-slate-700 text-center space-y-1.5"
+        >
+          <p class="text-xs font-semibold text-slate-700 dark:text-slate-300">
+            Nenhuma análise morfológica catalogada
+          </p>
+          <p class="text-[11px] text-slate-500 dark:text-slate-400 max-w-xs mx-auto">
+            Este termo original ainda não possui tags gramaticais cadastradas no banco de dados local. Os dados de lema, raiz e aparato crítico estão ativos acima.
+          </p>
+        </div>
+
+        <!-- Morphology Analyses List -->
+        <div *ngIf="morphologyAnalyses().length > 0 && !isLoadingMorphology()" class="space-y-4">
+          <div
+            *ngFor="let analysis of morphologyAnalyses()"
+            class="p-4 rounded-xl bg-white dark:bg-academic-dark border border-slate-200 dark:border-slate-800 shadow-xs space-y-3"
+          >
+            <!-- Analysis Name & ID -->
+            <div class="flex items-center justify-between pb-2 border-b border-slate-100 dark:border-slate-800">
+              <span class="text-xs font-bold text-violet-700 dark:text-violet-300 font-sans">
+                {{ analysis.analysisName }}
+              </span>
+              <span class="text-[10px] font-mono text-slate-400">
+                #{{ analysis.morphAnalysisId }}
+              </span>
+            </div>
+
+            <!-- Grammatical Tag Badges Grid -->
+            <div *ngIf="analysis.values.length > 0" class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+              <div
+                *ngFor="let val of analysis.values"
+                class="p-2.5 rounded-lg bg-violet-500/10 dark:bg-violet-900/25 border border-violet-500/20 flex flex-col justify-between"
+              >
+                <div class="flex items-center justify-between gap-1 text-[11px]">
+                  <span class="font-semibold text-slate-600 dark:text-slate-400">
+                    {{ val.possiblePropertyValue?.wordsProperty?.wordsPropertyName || 'Propriedade' }}:
+                  </span>
+                  <span class="font-bold text-violet-700 dark:text-violet-300">
+                    {{ val.possiblePropertyValue?.value }}
+                  </span>
+                </div>
+
+                <div *ngIf="val.possiblePropertyValue?.implication" class="text-[10px] text-slate-500 dark:text-slate-400 italic mt-1 pt-1 border-t border-violet-500/15">
+                  {{ val.possiblePropertyValue?.implication }}
+                </div>
+              </div>
+            </div>
+
+            <div *ngIf="analysis.values.length === 0" class="text-xs text-slate-500 dark:text-slate-400 italic">
+              Sem tags morfológicas detalhadas vinculadas a esta análise.
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ============================================================== -->
+    <!-- TAB 2: PROPOSITIONS & THEOLOGICAL THEMES                       -->
+    <!-- ============================================================== -->
+    <div *ngIf="activeTab() === 'propositions'" class="space-y-6 animate-in fade-in duration-200">
+
+      <div class="space-y-1">
+        <h3 class="text-xs uppercase font-bold tracking-wider text-slate-600 dark:text-slate-300 flex items-center gap-2">
+          <span class="w-2 h-2 rounded-full bg-amber-500"></span>
+          Proposições Exegéticas & Temas Teológicos
+        </h3>
+        <p class="text-xs text-slate-500 dark:text-slate-400">
+          Decomposição sintática e temática do versículo selecionado em proposições e temas teológicos indexados.
+        </p>
+      </div>
+
+      <!-- Loading State for Propositions -->
+      <div *ngIf="isLoadingPropositions()" class="space-y-3">
+        <div class="p-4 rounded-xl bg-slate-50 dark:bg-academic-dark border border-slate-200 dark:border-slate-800 animate-pulse space-y-3">
+          <div class="h-4 bg-slate-200 dark:bg-slate-700 rounded w-1/4"></div>
+          <div class="h-10 bg-slate-200 dark:bg-slate-700 rounded-lg"></div>
+          <div class="flex gap-2">
+            <div class="h-6 w-20 bg-slate-200 dark:bg-slate-700 rounded-full"></div>
+            <div class="h-6 w-24 bg-slate-200 dark:bg-slate-700 rounded-full"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Propositions Error State -->
+      <div *ngIf="propositionsError() && !isLoadingPropositions()" class="p-4 rounded-xl bg-rose-50 dark:bg-rose-950/30 border border-rose-200 dark:border-rose-800/50 text-xs text-rose-700 dark:text-rose-300">
+        {{ propositionsError() }}
+      </div>
+
+      <!-- Empty State (No propositions found) -->
+      <div
+        *ngIf="propositions().length === 0 && !isLoadingPropositions() && !propositionsError()"
+        class="p-6 rounded-2xl bg-slate-50 dark:bg-academic-dark border border-dashed border-slate-300 dark:border-slate-700 text-center space-y-2"
+      >
+        <svg xmlns="http://www.w3.org/2000/svg" class="w-8 h-8 mx-auto text-slate-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10" />
+        </svg>
+        <p class="text-xs font-semibold text-slate-700 dark:text-slate-300">
+          Nenhuma proposição cadastrada para este versículo
+        </p>
+        <p class="text-[11px] text-slate-500 dark:text-slate-400 max-w-sm mx-auto">
+          As proposições dividem a oração em unidades de raciocínio lógico e teológico. Você pode catalogar novas proposições pelo módulo de estudo.
+        </p>
+      </div>
+
+      <!-- Propositions List -->
+      <div *ngIf="propositions().length > 0 && !isLoadingPropositions()" class="space-y-4">
+        <article
+          *ngFor="let prop of propositions(); let i = index"
+          class="p-5 rounded-2xl bg-white dark:bg-academic-dark border border-slate-200 dark:border-slate-800 shadow-sm space-y-3.5 hover:border-amber-500/40 transition"
+        >
+          <!-- Proposition Header -->
+          <div class="flex items-center justify-between text-xs pb-2 border-b border-slate-100 dark:border-slate-800">
+            <div class="flex items-center gap-2">
+              <span class="px-2 py-0.5 rounded-md font-mono text-[10px] font-bold bg-amber-500/15 text-amber-700 dark:text-amber-400 border border-amber-500/25">
+                Proposição {{ i + 1 }}
+              </span>
+              <span class="text-[10px] text-slate-400 font-mono">
+                #{{ prop.propositionId }}
+              </span>
+            </div>
+
+            <button
+              type="button"
+              (click)="copyProposition(prop)"
+              class="text-[11px] font-semibold text-slate-400 hover:text-amber-600 dark:hover:text-amber-400 transition flex items-center gap-1"
+              title="Copiar texto da proposição"
+            >
+              <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5" viewBox="0 0 20 20" fill="currentColor">
+                <path d="M7 3.5A1.5 1.5 0 018.5 2h3.879a1.5 1.5 0 011.06.44l3.122 3.12a1.5 1.5 0 01.439 1.061V16.5A1.5 1.5 0 0115.5 18h-7A1.5 1.5 0 017 16.5v-13z"/>
+                <path d="M5 6.5A1.5 1.5 0 003.5 8v10.5A1.5 1.5 0 005 20h7a1.5 1.5 0 001.5-1.5v-1H7A2.5 2.5 0 014.5 15V6.5h.5z"/>
+              </svg>
+              Copiar
+            </button>
+          </div>
+
+          <!-- Proposition Scripture Text -->
+          <blockquote class="font-serif text-sm sm:text-base text-slate-800 dark:text-slate-100 italic leading-relaxed pl-3 border-l-2 border-amber-500">
+            "{{ prop.propositionText }}"
+          </blockquote>
+
+          <!-- Attached Theological Themes -->
+          <div class="space-y-2 pt-2 border-t border-slate-100 dark:border-slate-800/70">
+            <div class="text-[10px] uppercase font-bold tracking-wider text-slate-500 dark:text-slate-400 flex items-center gap-1.5">
+              <svg xmlns="http://www.w3.org/2000/svg" class="w-3 h-3 text-amber-500" viewBox="0 0 20 20" fill="currentColor">
+                <path fill-rule="evenodd" d="M17.707 9.293a1 1 0 010 1.414l-7 7a1 1 0 01-1.414 0l-7-7A.997.997 0 012 10V5a3 3 0 013-3h5c.256 0 .512.098.707.293l7 7zM5 6a1 1 0 100-2 1 1 0 000 2z" clip-rule="evenodd" />
+              </svg>
+              Temas Teológicos
+            </div>
+
+            <!-- Loading Themes Spinner -->
+            <div *ngIf="prop.isLoadingThemes" class="text-[11px] text-slate-400 flex items-center gap-1">
+              <svg class="animate-spin h-3 w-3 text-amber-500" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8H4z"></path>
+              </svg>
+              Carregando temas...
+            </div>
+
+            <!-- Empty Themes -->
+            <div *ngIf="!prop.isLoadingThemes && prop.themes.length === 0" class="text-[11px] text-slate-400 italic">
+              Nenhum tema teológico vinculado a esta proposição.
+            </div>
+
+            <!-- Thematic Chips -->
+            <div *ngIf="prop.themes.length > 0" class="flex flex-wrap gap-1.5">
+              <div
+                *ngFor="let themeItem of prop.themes"
+                class="px-3 py-1 rounded-full text-xs font-medium bg-amber-500/10 dark:bg-amber-500/15 border border-amber-500/30 text-amber-800 dark:text-amber-300 flex items-center gap-1.5 shadow-2xs group relative"
+              >
+                <span>{{ themeItem.theme?.themeText }}</span>
+                <span *ngIf="themeItem.theme?.themeDescription" class="text-[9px] opacity-70 group-hover:opacity-100 transition" [title]="themeItem.theme?.themeDescription">
+                  ℹ
+                </span>
+              </div>
+            </div>
+          </div>
+        </article>
+      </div>
+    </div>
+  </div>
+
+  <!-- Drawer Footer Actions -->
+  <footer class="p-4 border-t border-slate-200 dark:border-slate-800 bg-slate-50/90 dark:bg-academic-dark/90 backdrop-blur flex items-center justify-between gap-3">
+    <button
+      type="button"
+      (click)="copyFullStudy()"
+      class="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-bold bg-amber-500 hover:bg-amber-600 text-white shadow-sm transition active:scale-95 focus:outline-none focus:ring-2 focus:ring-amber-500/50"
+      title="Copiar resumo do aparato, lema e proposições"
+    >
+      <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 20 20" fill="currentColor">
+        <path d="M7 3.5A1.5 1.5 0 018.5 2h3.879a1.5 1.5 0 011.06.44l3.122 3.12a1.5 1.5 0 01.439 1.061V16.5A1.5 1.5 0 0115.5 18h-7A1.5 1.5 0 017 16.5v-13z"/>
+        <path d="M5 6.5A1.5 1.5 0 003.5 8v10.5A1.5 1.5 0 005 20h7a1.5 1.5 0 001.5-1.5v-1H7A2.5 2.5 0 014.5 15V6.5h.5z"/>
+      </svg>
+      Copiar Estudo Exegético
+    </button>
+
+    <button
+      type="button"
+      (click)="onClose()"
+      class="px-3.5 py-2 rounded-xl text-xs font-semibold text-slate-600 dark:text-slate-300 hover:bg-slate-200/60 dark:hover:bg-slate-800 transition"
+    >
+      Fechar
+    </button>
+  </footer>
+</aside>

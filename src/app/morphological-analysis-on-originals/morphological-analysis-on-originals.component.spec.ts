@@ -1,4 +1,5 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { HttpClientTestingModule } from '@angular/common/http/testing';
 
 import { MorphologicalAnalysisOnOriginalsComponent } from './morphological-analysis-on-originals.component';
 
@@ -8,7 +9,7 @@ describe('MorphologicalAnalysisOnOriginalsComponent', () => {
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
-      imports: [MorphologicalAnalysisOnOriginalsComponent]
+      imports: [MorphologicalAnalysisOnOriginalsComponent, HttpClientTestingModule]
     })
     .compileComponents();
     

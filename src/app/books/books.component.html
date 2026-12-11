@@ -1,96 +1,514 @@
-<div class="books">
-  <div *ngFor="let book of books" class="book">
-    <img
-      class="trash-icon"
-      src="assets/icons/trashIcon.svg"
-      alt="Deletar"
-      (click)="deleteBook(book.bookId)"
-    />
-    <p (click)="selectBook(book)">{{ book.bookCompleteName }}</p>
-    <ng-container *ngIf="selectedBook?.bookId === book.bookId">
-      <ng-container *ngIf="book.chapters">
-        <app-chapters
-          [chapters]="book.chapters"
-          [bookId]="book.bookId"
-        ></app-chapters>
-      </ng-container>
-    </ng-container>
-  </div>
-  <img
-    class="plus-icon"
-    src="assets/icons/plusIcon.svg"
-    alt="Mais"
-    (click)="creating = true"
-  />
-</div>
-<ng-container *ngIf="creating">
-  <app-custom-form
-    (cancelEmmitter)="creating = false"
-    (saveEmmitter)="createBook()"
-  >
-    <div class="form-section">
-      <app-custom-input
-        [label]="'Nome completo do Livro'"
-        [(ngModel)]="createBookData.bookCompleteName"
-        [inputType]="'text'"
-        [placeholder]="'Primeira epístola de Paulo aos Corinthios'"
-        [size]="'huge'"
-        [customValidators]="[
-          validators.minMaxLength(5, 150),
-          validators.required()
-        ]"
-      >
-      </app-custom-input>
+<div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8 animate-fadeIn">
+  <!-- Page Header -->
+  <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-6 border-b border-slate-200 dark:border-slate-800">
+    <div class="space-y-1">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-amber-500/10 border border-amber-500/20 text-amber-500 flex items-center justify-center shadow-sm">
+          <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253" />
+          </svg>
+        </div>
+        <div>
+          <h1 class="text-2xl sm:text-3xl font-serif font-bold tracking-tight text-slate-900 dark:text-slate-100">
+            Cânon & Livros Bíblicos
+          </h1>
+          <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400">
+            Gerenciamento do catálogo canônico, estrutura dos testamentos e dissecação de capítulos
+          </p>
+        </div>
+      </div>
     </div>
 
-    <div class="form-section">
-      <app-custom-input
-        [label]="'Nome reduzido'"
-        [(ngModel)]="createBookData.bookReducedName"
-        [inputType]="'text'"
-        placeholder="1 Corinthios"
-        [size]="'big'"
-        [customValidators]="[
-          validators.minMaxLength(2, 100),
-          validators.required()
-        ]"
+    <!-- Action Button -->
+    <div class="flex items-center gap-3">
+      <button
+        type="button"
+        (click)="openCreateModal()"
+        class="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-sm font-semibold text-slate-950 bg-amber-500 hover:bg-amber-400 active:bg-amber-600 shadow-sm hover:shadow transition-all duration-150 focus:outline-none focus:ring-2 focus:ring-amber-500/40 cursor-pointer"
       >
-      </app-custom-input>
-      <app-custom-input
-        [label]="'Abreviação'"
-        [(ngModel)]="createBookData.bookAbbr"
-        [inputType]="'text'"
-        placeholder="1Cor"
-        [size]="'small'"
-        [customValidators]="[
-          validators.minMaxLength(2, 10),
-          validators.required()
-        ]"
-      >
-      </app-custom-input>
+        <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M12 4v16m8-8H4" />
+        </svg>
+        <span>Novo Livro</span>
+      </button>
     </div>
-    <div class="form-section">
-      <app-custom-input
-        [size]="'tiny'"
-        [label]="'Posição'"
-        [(ngModel)]="createBookData.bookPosition"
-        [inputType]="'number'"
-        [customValidators]="[validators.minMax(1, 66), validators.required()]"
-        [placeholder]="'46'"
-      >
-      </app-custom-input>
-      <app-custom-input
-        [selectOptions]="[
-          { value: 'Antigo', label: 'Antigo' },
-          { value: 'Novo', label: 'Novo' }
-        ]"
-        [label]="'Testamento'"
-        [(ngModel)]="createBookData.testament"
-        [inputType]="'select'"
-        [customValidators]="[validators.required()]"
-      >
-      </app-custom-input>
+  </div>
+
+  <!-- Metric Counters Bar -->
+  <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-4">
+    <!-- Total Books -->
+    <div class="p-4 rounded-xl bg-white dark:bg-academic-dark/70 border border-slate-200 dark:border-slate-800 shadow-sm flex items-center gap-3.5">
+      <div class="w-10 h-10 rounded-lg bg-amber-500/10 text-amber-500 flex items-center justify-center shrink-0">
+        <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10" />
+        </svg>
+      </div>
+      <div>
+        <p class="text-xs uppercase font-medium tracking-wider text-slate-500 dark:text-slate-400">Total no Cânon</p>
+        <p class="text-2xl font-serif font-bold text-slate-900 dark:text-slate-100">{{ totalBooksCount }}</p>
+      </div>
     </div>
-    <div class="form-section"></div>
-  </app-custom-form>
-</ng-container>
+
+    <!-- Old Testament -->
+    <div class="p-4 rounded-xl bg-white dark:bg-academic-dark/70 border border-slate-200 dark:border-slate-800 shadow-sm flex items-center gap-3.5">
+      <div class="w-10 h-10 rounded-lg bg-sky-500/10 text-sky-500 flex items-center justify-center shrink-0">
+        <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+        </svg>
+      </div>
+      <div>
+        <p class="text-xs uppercase font-medium tracking-wider text-slate-500 dark:text-slate-400">Antigo Testamento</p>
+        <p class="text-2xl font-serif font-bold text-slate-900 dark:text-slate-100">{{ oldTestamentCount }}</p>
+      </div>
+    </div>
+
+    <!-- New Testament -->
+    <div class="p-4 rounded-xl bg-white dark:bg-academic-dark/70 border border-slate-200 dark:border-slate-800 shadow-sm flex items-center gap-3.5">
+      <div class="w-10 h-10 rounded-lg bg-violet-500/10 text-violet-500 flex items-center justify-center shrink-0">
+        <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253" />
+        </svg>
+      </div>
+      <div>
+        <p class="text-xs uppercase font-medium tracking-wider text-slate-500 dark:text-slate-400">Novo Testamento</p>
+        <p class="text-2xl font-serif font-bold text-slate-900 dark:text-slate-100">{{ newTestamentCount }}</p>
+      </div>
+    </div>
+
+    <!-- Filtered Count -->
+    <div class="p-4 rounded-xl bg-white dark:bg-academic-dark/70 border border-slate-200 dark:border-slate-800 shadow-sm flex items-center gap-3.5">
+      <div class="w-10 h-10 rounded-lg bg-emerald-500/10 text-emerald-500 flex items-center justify-center shrink-0">
+        <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 4a1 1 0 011-1h16a1 1 0 011 1v2.586a1 1 0 01-.293.707l-6.414 6.414a1 1 0 00-.293.707V17l-4 4v-6.586a1 1 0 00-.293-.707L3.293 7.293A1 1 0 013 6.586V4z" />
+        </svg>
+      </div>
+      <div>
+        <p class="text-xs uppercase font-medium tracking-wider text-slate-500 dark:text-slate-400">Exibindo</p>
+        <p class="text-2xl font-serif font-bold text-slate-900 dark:text-slate-100">
+          {{ filteredCount }} <span class="text-xs font-normal text-slate-500 dark:text-slate-400">de {{ totalBooksCount }}</span>
+        </p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Search & Filter Controls -->
+  <div class="p-4 rounded-2xl bg-white dark:bg-academic-dark/80 border border-slate-200 dark:border-slate-800 shadow-sm flex flex-col md:flex-row items-stretch md:items-center justify-between gap-4">
+    <!-- Search Input -->
+    <div class="relative flex-1 max-w-md">
+      <div class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-400 dark:text-slate-500">
+        <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+        </svg>
+      </div>
+      <input
+        type="text"
+        [(ngModel)]="searchQuery"
+        placeholder="Buscar por nome, abreviação (ex: Gn, Rm) ou posição..."
+        class="w-full pl-10 pr-10 py-2 rounded-xl text-sm bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-slate-900 dark:text-slate-100 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-amber-500/40 focus:border-amber-500/60 transition-colors"
+      />
+      <button
+        *ngIf="searchQuery"
+        (click)="clearSearch()"
+        type="button"
+        class="absolute inset-y-0 right-0 pr-3 flex items-center text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 cursor-pointer"
+        aria-label="Limpar busca"
+      >
+        <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+        </svg>
+      </button>
+    </div>
+
+    <!-- Filters & Sort -->
+    <div class="flex flex-wrap items-center gap-2.5">
+      <!-- Testament Filter Pills -->
+      <div class="inline-flex rounded-xl p-1 bg-slate-100 dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 text-xs font-medium">
+        <button
+          type="button"
+          (click)="setFilter('Todos')"
+          [ngClass]="{
+            'bg-white dark:bg-academic-dark text-amber-600 dark:text-amber-400 shadow-sm font-semibold': selectedTestamentFilter === 'Todos',
+            'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white': selectedTestamentFilter !== 'Todos'
+          }"
+          class="px-3 py-1.5 rounded-lg transition-all duration-150 cursor-pointer"
+        >
+          Todos ({{ totalBooksCount }})
+        </button>
+        <button
+          type="button"
+          (click)="setFilter('Antigo')"
+          [ngClass]="{
+            'bg-white dark:bg-academic-dark text-sky-600 dark:text-sky-400 shadow-sm font-semibold': selectedTestamentFilter === 'Antigo',
+            'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white': selectedTestamentFilter !== 'Antigo'
+          }"
+          class="px-3 py-1.5 rounded-lg transition-all duration-150 cursor-pointer"
+        >
+          Antigo ({{ oldTestamentCount }})
+        </button>
+        <button
+          type="button"
+          (click)="setFilter('Novo')"
+          [ngClass]="{
+            'bg-white dark:bg-academic-dark text-violet-600 dark:text-violet-400 shadow-sm font-semibold': selectedTestamentFilter === 'Novo',
+            'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white': selectedTestamentFilter !== 'Novo'
+          }"
+          class="px-3 py-1.5 rounded-lg transition-all duration-150 cursor-pointer"
+        >
+          Novo ({{ newTestamentCount }})
+        </button>
+      </div>
+
+      <!-- Sort Selection -->
+      <div class="inline-flex rounded-xl p-1 bg-slate-100 dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 text-xs">
+        <button
+          type="button"
+          (click)="setSort('position')"
+          [title]="'Ordenar por posição canônica'"
+          [ngClass]="{
+            'bg-white dark:bg-academic-dark text-amber-600 dark:text-amber-400 shadow-sm font-semibold': sortBy === 'position',
+            'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white': sortBy !== 'position'
+          }"
+          class="px-2.5 py-1.5 rounded-lg transition-all duration-150 cursor-pointer"
+        >
+          Posição
+        </button>
+        <button
+          type="button"
+          (click)="setSort('name')"
+          [title]="'Ordenar por nome'"
+          [ngClass]="{
+            'bg-white dark:bg-academic-dark text-amber-600 dark:text-amber-400 shadow-sm font-semibold': sortBy === 'name',
+            'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white': sortBy !== 'name'
+          }"
+          class="px-2.5 py-1.5 rounded-lg transition-all duration-150 cursor-pointer"
+        >
+          Nome
+        </button>
+        <button
+          type="button"
+          (click)="setSort('abbr')"
+          [title]="'Ordenar por abreviação'"
+          [ngClass]="{
+            'bg-white dark:bg-academic-dark text-amber-600 dark:text-amber-400 shadow-sm font-semibold': sortBy === 'abbr',
+            'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white': sortBy !== 'abbr'
+          }"
+          class="px-2.5 py-1.5 rounded-lg transition-all duration-150 cursor-pointer"
+        >
+          Sigla
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Loading State -->
+  <div *ngIf="isLoading" class="py-16 flex flex-col items-center justify-center space-y-3">
+    <div class="w-8 h-8 border-2 border-amber-500 border-t-transparent rounded-full animate-spin"></div>
+    <p class="text-sm text-slate-500 dark:text-slate-400">Carregando catálogo dos livros bíblicos...</p>
+  </div>
+
+  <!-- Empty State -->
+  <div
+    *ngIf="!isLoading && filteredCount === 0"
+    class="py-16 px-4 rounded-2xl bg-white dark:bg-academic-dark/50 border border-slate-200 dark:border-slate-800 text-center space-y-4 max-w-lg mx-auto"
+  >
+    <div class="w-12 h-12 mx-auto rounded-full bg-slate-100 dark:bg-slate-800 text-slate-400 dark:text-slate-500 flex items-center justify-center">
+      <svg class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+      </svg>
+    </div>
+    <div class="space-y-1">
+      <h3 class="text-base font-semibold text-slate-900 dark:text-slate-100">Nenhum livro encontrado</h3>
+      <p class="text-xs text-slate-500 dark:text-slate-400">
+        Não encontramos nenhum livro correspondente à busca "{{ searchQuery }}".
+      </p>
+    </div>
+    <button
+      type="button"
+      (click)="clearSearch(); setFilter('Todos')"
+      class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-semibold text-amber-600 dark:text-amber-400 bg-amber-500/10 hover:bg-amber-500/20 transition-colors"
+    >
+      Limpar filtros
+    </button>
+  </div>
+
+  <!-- Cards Grid -->
+  <div
+    *ngIf="!isLoading && filteredCount > 0"
+    class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5"
+  >
+    <div
+      *ngFor="let book of filteredBooks"
+      class="group relative flex flex-col justify-between rounded-2xl bg-white dark:bg-academic-dark/70 border border-slate-200 dark:border-slate-800/80 hover:border-amber-500/40 hover:shadow-lg dark:hover:shadow-amber-500/5 transition-all duration-200 overflow-hidden"
+      [ngClass]="{
+        'col-span-full ring-2 ring-amber-500/50 border-amber-500/50 shadow-xl bg-white dark:bg-academic-dark': selectedBook?.bookId === book.bookId
+      }"
+    >
+      <!-- Card Top: Badges & Actions -->
+      <div class="p-5 pb-3">
+        <div class="flex items-center justify-between gap-2 mb-3">
+          <div class="flex items-center gap-2">
+            <!-- Canonical Position Badge -->
+            <span class="inline-flex items-center px-2 py-0.5 rounded-md text-xs font-mono font-bold bg-amber-500/10 text-amber-700 dark:text-amber-300 border border-amber-500/20">
+              #{{ book.bookPosition }}
+            </span>
+
+            <!-- Testament Badge -->
+            <span
+              class="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-semibold border"
+              [ngClass]="{
+                'bg-sky-500/10 text-sky-700 dark:text-sky-300 border-sky-500/20': book.testament === 'Antigo',
+                'bg-violet-500/10 text-violet-700 dark:text-violet-300 border-violet-500/20': book.testament === 'Novo'
+              }"
+            >
+              {{ book.testament === 'Antigo' ? 'Antigo Testamento' : 'Novo Testamento' }}
+            </span>
+
+            <!-- Abbreviation Badge -->
+            <span class="inline-flex items-center px-1.5 py-0.5 rounded text-[11px] font-mono text-slate-500 dark:text-slate-400 bg-slate-100 dark:bg-slate-800">
+              {{ book.bookAbbr }}
+            </span>
+          </div>
+
+          <!-- Quick Action Buttons -->
+          <div class="flex items-center gap-1">
+            <!-- Edit Button -->
+            <button
+              type="button"
+              (click)="openEditModal(book, $event)"
+              class="p-1.5 rounded-lg text-slate-400 hover:text-amber-600 dark:hover:text-amber-400 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
+              aria-label="Editar livro"
+              title="Editar livro"
+            >
+              <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
+              </svg>
+            </button>
+
+            <!-- Delete Button -->
+            <button
+              type="button"
+              (click)="confirmDeleteBook(book, $event)"
+              class="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 dark:hover:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition-colors cursor-pointer"
+              aria-label="Excluir livro"
+              title="Excluir livro"
+            >
+              <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+              </svg>
+            </button>
+          </div>
+        </div>
+
+        <!-- Book Names -->
+        <div class="space-y-1">
+          <h2
+            (click)="toggleBookChapters(book, $event)"
+            class="text-lg font-serif font-bold text-slate-900 dark:text-slate-100 group-hover:text-amber-600 dark:group-hover:text-amber-400 transition-colors cursor-pointer"
+          >
+            {{ book.bookCompleteName }}
+          </h2>
+          <p class="text-xs text-slate-500 dark:text-slate-400 flex items-center gap-1.5">
+            <span>Nome usual:</span>
+            <span class="font-medium text-slate-700 dark:text-slate-300">{{ book.bookReducedName }}</span>
+          </p>
+        </div>
+      </div>
+
+      <!-- Card Bottom: Chapter Toggle Button -->
+      <div class="px-5 py-3 bg-slate-50/70 dark:bg-slate-900/40 border-t border-slate-100 dark:border-slate-800/80 flex items-center justify-between">
+        <button
+          type="button"
+          (click)="toggleBookChapters(book, $event)"
+          [attr.aria-expanded]="selectedBook?.bookId === book.bookId"
+          [attr.aria-controls]="'chapters-book-' + book.bookId"
+          [attr.aria-label]="(selectedBook?.bookId === book.bookId ? 'Ocultar capítulos de ' : 'Gerenciar capítulos de ') + book.bookReducedName"
+          class="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-700 dark:text-slate-300 hover:text-amber-600 dark:hover:text-amber-400 transition-colors cursor-pointer"
+        >
+          <span>{{ selectedBook?.bookId === book.bookId ? 'Ocultar Capítulos' : 'Gerenciar Capítulos' }}</span>
+          <svg
+            class="w-3.5 h-3.5 transition-transform duration-200"
+            [ngClass]="{ 'rotate-180 text-amber-500': selectedBook?.bookId === book.bookId }"
+            fill="none"
+            viewBox="0 0 24 24"
+            stroke="currentColor"
+          >
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M19 9l-7 7-7-7" />
+          </svg>
+        </button>
+
+        <span *ngIf="book.chapters" class="text-[11px] font-mono text-slate-400 dark:text-slate-500">
+          {{ book.chapters.length }} {{ book.chapters.length === 1 ? 'capítulo' : 'capítulos' }}
+        </span>
+      </div>
+
+      <!-- Integrated Chapters Expansion Section -->
+      <div
+        *ngIf="selectedBook?.bookId === book.bookId"
+        id="chapters-book-{{ book.bookId }}"
+        class="border-t border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950/60 p-4 transition-all duration-200"
+      >
+        <div class="flex items-center justify-between mb-3 pb-2 border-b border-slate-200/80 dark:border-slate-800">
+          <div class="flex items-center gap-2">
+            <span class="w-2 h-2 rounded-full bg-amber-500"></span>
+            <h3 class="text-xs uppercase font-bold tracking-wider text-slate-700 dark:text-slate-300">
+              Capítulos de {{ book.bookReducedName }}
+            </h3>
+          </div>
+          <button
+            type="button"
+            (click)="toggleBookChapters(book, $event)"
+            class="text-[11px] text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 cursor-pointer"
+          >
+            Fechar
+          </button>
+        </div>
+
+        <!-- Spinner while loading chapters -->
+        <div *ngIf="isLoadingChapters" class="py-6 flex items-center justify-center gap-2 text-xs text-slate-500 dark:text-slate-400">
+          <div class="w-4 h-4 border-2 border-amber-500 border-t-transparent rounded-full animate-spin"></div>
+          <span>Carregando capítulos...</span>
+        </div>
+
+        <!-- Chapters Component Embedded -->
+        <div *ngIf="!isLoadingChapters">
+          <app-chapters
+            [chapters]="book.chapters || []"
+            [bookId]="book.bookId"
+          ></app-chapters>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Create / Edit Book Modal Dialog -->
+  <ng-container *ngIf="creating">
+    <app-custom-form
+      [title]="editingBook ? 'Editar Livro Canônico' : 'Novo Livro Canônico'"
+      [subtitle]="editingBook ? 'Modifique os metadados do livro selecionado' : 'Cadastre um novo livro no catálogo das Escrituras'"
+      [saveText]="editingBook ? 'Salvar Alterações' : 'Cadastrar Livro'"
+      [isSubmitting]="isSubmitting"
+      (cancelEmmitter)="closeModal()"
+      (saveEmmitter)="saveBook()"
+    >
+      <div class="space-y-4">
+        <!-- Complete Name -->
+        <app-custom-input
+          [label]="'Nome completo do Livro'"
+          [(ngModel)]="createBookData.bookCompleteName"
+          [inputType]="'text'"
+          placeholder="Ex: Primeira Epístola de Paulo aos Coríntios"
+          [size]="'huge'"
+          [customValidators]="[
+            validators.minMaxLength(3, 150),
+            validators.required()
+          ]"
+        >
+        </app-custom-input>
+
+        <!-- Reduced Name & Abbr in 2 columns -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <app-custom-input
+            [label]="'Nome reduzido'"
+            [(ngModel)]="createBookData.bookReducedName"
+            [inputType]="'text'"
+            placeholder="Ex: 1 Coríntios"
+            [size]="'huge'"
+            [customValidators]="[
+              validators.minMaxLength(2, 100),
+              validators.required()
+            ]"
+          >
+          </app-custom-input>
+
+          <app-custom-input
+            [label]="'Abreviação canônica'"
+            [(ngModel)]="createBookData.bookAbbr"
+            [inputType]="'text'"
+            placeholder="Ex: 1Co"
+            [size]="'huge'"
+            [customValidators]="[
+              validators.minMaxLength(1, 10),
+              validators.required()
+            ]"
+          >
+          </app-custom-input>
+        </div>
+
+        <!-- Position & Testament in 2 columns -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <app-custom-input
+            [label]="'Posição canônica (1 a 66)'"
+            [(ngModel)]="createBookData.bookPosition"
+            [inputType]="'number'"
+            placeholder="Ex: 46"
+            [size]="'huge'"
+            [customValidators]="[
+              validators.minMax(1, 150),
+              validators.required()
+            ]"
+          >
+          </app-custom-input>
+
+          <app-custom-input
+            [selectOptions]="testamentOptions"
+            [label]="'Testamento'"
+            [(ngModel)]="createBookData.testament"
+            [inputType]="'select'"
+            [size]="'huge'"
+            [customValidators]="[validators.required()]"
+          >
+          </app-custom-input>
+        </div>
+      </div>
+    </app-custom-form>
+  </ng-container>
+
+  <!-- Delete Confirmation Modal Dialog -->
+  <div
+    *ngIf="bookToDelete"
+    class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/70 backdrop-blur-sm animate-fadeIn"
+  >
+    <div
+      class="relative w-full max-w-md rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-2xl p-6 space-y-5"
+    >
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-full bg-rose-500/10 text-rose-500 flex items-center justify-center shrink-0">
+          <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+          </svg>
+        </div>
+        <div>
+          <h3 class="text-lg font-serif font-bold text-slate-900 dark:text-slate-100">
+            Confirmar Exclusão
+          </h3>
+          <p class="text-xs text-slate-500 dark:text-slate-400">
+            Ação permanente no catálogo bíblico
+          </p>
+        </div>
+      </div>
+
+      <p class="text-sm text-slate-600 dark:text-slate-300">
+        Tem certeza de que deseja excluir o livro
+        <strong class="text-slate-900 dark:text-slate-100 font-semibold">{{ bookToDelete.bookCompleteName }}</strong>
+        (Posição #{{ bookToDelete.bookPosition }})?
+      </p>
+
+      <div class="flex items-center justify-end gap-3 pt-2 border-t border-slate-100 dark:border-slate-800">
+        <button
+          type="button"
+          (click)="cancelDeleteBook()"
+          class="px-4 py-2 rounded-lg text-sm font-medium text-slate-700 dark:text-slate-300 bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 transition-colors cursor-pointer"
+        >
+          Cancelar
+        </button>
+        <button
+          type="button"
+          (click)="executeDeleteBook()"
+          class="px-4 py-2 rounded-lg text-sm font-semibold text-white bg-rose-600 hover:bg-rose-500 active:bg-rose-700 shadow-sm transition-colors cursor-pointer"
+        >
+          Excluir Livro
+        </button>
+      </div>
+    </div>
+  </div>
+</div>

@@ -1,0 +1,234 @@
+<div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8">
+  <!-- Page Header -->
+  <div class="pb-6 border-b border-slate-200 dark:border-slate-800">
+    <div class="flex items-center gap-3">
+      <div class="w-10 h-10 rounded-xl bg-amber-500/10 border border-amber-500/20 text-amber-500 flex items-center justify-center shadow-sm">
+        <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" />
+        </svg>
+      </div>
+      <div>
+        <h1 class="text-2xl sm:text-3xl font-serif font-bold tracking-tight text-slate-900 dark:text-slate-100">
+          Estudo & Correlações
+        </h1>
+        <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400">
+          Análise agregada de temas, termos originais, raízes e grupos etimológicos por livro
+        </p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toolbar -->
+  <div class="flex flex-wrap items-center gap-3">
+    <button
+      #triggerButton
+      type="button"
+      (click)="openBookModal()"
+      aria-haspopup="dialog"
+      [attr.aria-expanded]="isBookModalOpen()"
+      title="Selecionar livro da Bíblia"
+      class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-lg text-sm font-semibold bg-slate-100 dark:bg-academic-dark-800 hover:bg-slate-200 dark:hover:bg-slate-700/70 text-slate-800 dark:text-slate-100 border border-slate-300 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-amber-500/50 transition shadow-xs"
+    >
+      <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 text-amber-600 dark:text-amber-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+        <path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1-2.5-2.5Z" />
+        <path d="M6 6h10" />
+        <path d="M6 10h10" />
+      </svg>
+      <span class="font-serif">{{ selectedBook()?.bookCompleteName || 'Selecionar livro' }}</span>
+      <span *ngIf="selectedBook()" class="text-xs text-slate-400 font-sans">({{ selectedBook()?.bookAbbr }})</span>
+      <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5 text-slate-400 ml-1" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+        <path fill-rule="evenodd" d="M5.23 7.21a.75.75 0 011.06.02L10 11.168l3.71-3.938a.75.75 0 111.08 1.04l-4.25 4.5a.75.75 0 01-1.08 0l-4.25-4.5a.75.75 0 01.02-1.06z" clip-rule="evenodd" />
+      </svg>
+    </button>
+    <p *ngIf="booksError()" class="text-xs text-rose-500" role="alert">{{ booksError() }}</p>
+  </div>
+
+  <!-- Selected Book Context -->
+  <section
+    *ngIf="selectedBook() as book; else emptyState"
+    class="space-y-4"
+    aria-label="Livro selecionado"
+  >
+    <div class="flex flex-wrap items-center gap-3 px-5 py-4 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white/50 dark:bg-academic-dark/50">
+      <span class="inline-flex items-center justify-center min-w-8 h-8 px-2 rounded-lg bg-amber-500/10 border border-amber-500/20 text-amber-600 dark:text-amber-400 text-xs font-mono font-bold">
+        {{ book.bookPosition }}
+      </span>
+      <h2 class="font-serif text-xl font-semibold text-slate-900 dark:text-slate-100">
+        {{ book.bookCompleteName }}
+      </h2>
+      <span class="text-xs font-mono text-slate-500 dark:text-slate-400">{{ book.bookAbbr }}</span>
+      <span
+        class="px-2 py-0.5 rounded-full text-[11px] font-semibold border"
+        [ngClass]="book.testament === 'Antigo'
+          ? 'bg-sky-500/10 text-sky-600 dark:text-sky-400 border-sky-500/20'
+          : 'bg-violet-500/10 text-violet-600 dark:text-violet-400 border-violet-500/20'"
+      >
+        {{ selectedTestamentLabel() }}
+      </span>
+    </div>
+
+    <!-- Correlation dashboard -->
+    <p
+      *ngIf="correlationsError() as errorMessage"
+      class="px-5 py-4 rounded-2xl border border-rose-500/30 bg-rose-500/10 text-sm text-rose-600 dark:text-rose-400"
+      role="alert"
+      data-testid="correlations-error"
+    >
+      {{ errorMessage }}
+    </p>
+
+    <ng-container *ngIf="!correlationsError()">
+      <div
+        class="grid grid-cols-1 md:grid-cols-2 gap-4 lg:gap-6"
+        data-testid="correlations-grid"
+        [attr.aria-busy]="isLoadingCorrelations()"
+      >
+        <app-correlation-card
+          title="Temas"
+          icon="theme"
+          accent="amber"
+          [items]="themeItems()"
+          [loading]="isLoadingCorrelations()"
+          emptyMessage="Nenhum tema correlacionado neste livro"
+        />
+        <app-correlation-card
+          title="Termos Originais"
+          icon="original"
+          accent="sky"
+          [items]="originalItems()"
+          [loading]="isLoadingCorrelations()"
+          [detectScript]="true"
+          emptyMessage="Nenhum termo original correlacionado neste livro"
+        />
+        <app-correlation-card
+          title="Raízes"
+          icon="root"
+          accent="emerald"
+          [items]="rootItems()"
+          [loading]="isLoadingCorrelations()"
+          [detectScript]="true"
+          emptyMessage="Nenhuma raiz correlacionada neste livro"
+        />
+        <app-correlation-card
+          title="Grupos Etimológicos"
+          icon="group"
+          accent="violet"
+          [items]="etymologicalGroupItems()"
+          [loading]="isLoadingCorrelations()"
+          [detectScript]="true"
+          emptyMessage="Nenhum grupo etimológico correlacionado neste livro"
+        />
+      </div>
+      <p *ngIf="!isLoadingCorrelations()" class="text-[11px] text-slate-500 dark:text-slate-400 text-center">
+        Os 20 itens mais frequentes de cada categoria; os números indicam ocorrências brutas no livro e as barras são relativas ao maior valor do cartão.
+      </p>
+    </ng-container>
+  </section>
+
+  <!-- Empty State -->
+  <ng-template #emptyState>
+    <div class="flex flex-col items-center justify-center text-center gap-3 px-6 py-16 rounded-2xl border-2 border-dashed border-slate-300 dark:border-slate-800 bg-white/50 dark:bg-academic-dark/50">
+      <div class="w-12 h-12 rounded-full bg-amber-500/10 border border-amber-500/20 text-amber-500 flex items-center justify-center">
+        <svg class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6v6m0 0v6m0-6h6m-6 0H6" />
+        </svg>
+      </div>
+      <h2 class="font-serif text-lg font-semibold text-slate-800 dark:text-slate-200">
+        Selecione um livro para ver as correlações
+      </h2>
+      <p class="max-w-md text-sm text-slate-500 dark:text-slate-400 leading-relaxed">
+        Escolha um livro bíblico para visualizar os temas, termos originais, raízes e grupos etimológicos mais frequentes.
+      </p>
+    </div>
+  </ng-template>
+</div>
+
+<!-- Book Search Modal -->
+<div
+  *ngIf="isBookModalOpen()"
+  class="fixed inset-0 z-50 flex items-start justify-center p-4 pt-20 sm:pt-28 bg-slate-950/60 backdrop-blur-sm"
+  (click)="closeBookModal()"
+  data-testid="book-modal-backdrop"
+>
+  <div
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="study-book-modal-title"
+    class="w-full max-w-lg max-h-[70vh] flex flex-col overflow-hidden rounded-xl bg-white dark:bg-academic-exegetical-surface border border-slate-200 dark:border-slate-700 shadow-2xl"
+    (click)="$event.stopPropagation()"
+    (keydown)="onDialogKeydown($event)"
+  >
+    <div class="flex items-center justify-between px-4 py-3 border-b border-slate-200 dark:border-slate-800">
+      <h2 id="study-book-modal-title" class="font-serif text-base font-semibold text-slate-900 dark:text-slate-100">
+        Selecionar livro
+      </h2>
+      <button
+        type="button"
+        (click)="closeBookModal()"
+        aria-label="Fechar"
+        class="p-1 rounded-md text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 focus:outline-none focus:ring-2 focus:ring-amber-500/50 transition"
+      >
+        <svg class="w-4 h-4" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+          <path d="M6.28 5.22a.75.75 0 00-1.06 1.06L8.94 10l-3.72 3.72a.75.75 0 101.06 1.06L10 11.06l3.72 3.72a.75.75 0 101.06-1.06L11.06 10l3.72-3.72a.75.75 0 00-1.06-1.06L10 8.94 6.28 5.22z" />
+        </svg>
+      </button>
+    </div>
+
+    <div class="p-2.5 border-b border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-academic-dark">
+      <div class="relative">
+        <input
+          #searchInput
+          type="text"
+          [ngModel]="bookSearch()"
+          (ngModelChange)="onSearchChange($event)"
+          placeholder="Pesquisar livro..."
+          aria-label="Pesquisar livro por nome ou abreviação"
+          autocomplete="off"
+          class="w-full pl-8 pr-3 py-1.5 text-sm rounded-md bg-white dark:bg-academic-dark-800 border border-slate-200 dark:border-slate-700 text-slate-800 dark:text-slate-100 placeholder-slate-400 focus:outline-none focus:ring-1 focus:ring-amber-500"
+        />
+        <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 absolute left-2.5 top-2 text-slate-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+        </svg>
+      </div>
+    </div>
+
+    <div class="overflow-y-auto p-2 divide-y divide-slate-100 dark:divide-slate-800/60">
+      <p *ngIf="isLoadingBooks()" class="p-4 text-center text-xs text-slate-500">Carregando livros...</p>
+
+      <div *ngFor="let group of groupedBooks()" class="py-1.5 first:pt-0" data-testid="book-group">
+        <div class="px-2 py-1 text-[11px] font-semibold uppercase tracking-wider text-amber-700 dark:text-amber-400">
+          {{ group.name }}
+        </div>
+        <div class="grid grid-cols-2 gap-1 mt-1">
+          <button
+            *ngFor="let book of group.books"
+            type="button"
+            tabindex="-1"
+            (click)="selectBook(book.bookId)"
+            [attr.data-active-book]="isActiveBook(book)"
+            [attr.aria-current]="selectedBookId() === book.bookId ? 'true' : null"
+            [ngClass]="{
+              'bg-amber-500/15 text-amber-600 dark:text-amber-400 font-bold': selectedBookId() === book.bookId,
+              'ring-2 ring-amber-500/60 bg-slate-100 dark:bg-slate-800': isActiveBook(book)
+            }"
+            class="text-left px-2 py-1.5 text-xs rounded-md hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-300 truncate transition"
+          >
+            <span class="font-medium">{{ book.bookReducedName }}</span>
+            <span class="text-[10px] text-slate-400 ml-1">({{ book.bookAbbr }})</span>
+          </button>
+        </div>
+      </div>
+
+      <div
+        *ngIf="!isLoadingBooks() && groupedBooks().length === 0"
+        class="p-4 text-center text-xs text-slate-500"
+      >
+        Nenhum livro encontrado para "{{ bookSearch() }}".
+      </div>
+    </div>
+
+    <div class="px-4 py-2 border-t border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-academic-dark text-[11px] text-slate-500 dark:text-slate-400">
+      Use as setas para navegar, Enter para selecionar e Esc para fechar.
+    </div>
+  </div>
+</div>

@@ -1,18 +1,72 @@
 <app-modal>
-  <div id="form-container">
-    <h1>{{ title }}</h1>
-    <form>
-      <ng-content></ng-content>
-      <div id="buttons-container">
-        <button id="save-button" type="button" (click)="onSave()">
-          Salvar
-        </button>
+  <div
+    id="form-container"
+    class="relative w-full max-w-xl min-w-[320px] sm:min-w-[460px] md:min-w-[540px] mx-auto rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-2xl overflow-hidden transition-all duration-200"
+  >
+    <!-- Modal Header -->
+    <div class="px-6 py-4 border-b border-slate-100 dark:border-slate-800/80 flex items-center justify-between bg-slate-50/70 dark:bg-slate-900/70">
+      <div class="space-y-0.5">
+        <h1 class="text-xl font-bold font-serif text-slate-900 dark:text-slate-100 tracking-tight m-0">
+          {{ title }}
+        </h1>
+        <p *ngIf="subtitle" class="text-xs text-slate-500 dark:text-slate-400 m-0">
+          {{ subtitle }}
+        </p>
+      </div>
+
+      <button
+        type="button"
+        (click)="onCancel()"
+        [disabled]="isSubmitting"
+        class="text-slate-400 hover:text-slate-600 dark:text-slate-500 dark:hover:text-slate-200 p-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors focus:outline-none focus:ring-2 focus:ring-amber-500/20 disabled:opacity-40 cursor-pointer"
+        aria-label="Fechar"
+        title="Fechar"
+      >
+        <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+        </svg>
+      </button>
+    </div>
+
+    <!-- Form Body -->
+    <form (ngSubmit)="onSave()" class="p-6 space-y-6">
+      <div class="space-y-4 w-full">
+        <ng-content></ng-content>
+      </div>
+
+      <!-- Action Buttons Footer -->
+      <div
+        id="buttons-container"
+        class="pt-5 border-t border-slate-100 dark:border-slate-800/80 flex items-center justify-end gap-3 w-full"
+      >
         <button
           id="cancel-button"
           type="button"
-          (click)="cancelEmmitter.emit()"
+          (click)="onCancel()"
+          [disabled]="isSubmitting"
+          class="inline-flex items-center justify-center px-4 py-2.5 rounded-lg text-sm font-medium text-slate-700 dark:text-slate-300 bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 active:bg-slate-300 dark:active:bg-slate-600 transition-all duration-150 focus:outline-none focus:ring-2 focus:ring-slate-400/30 disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
         >
-          Cancelar
+          {{ cancelText }}
+        </button>
+
+        <button
+          id="save-button"
+          type="button"
+          (click)="onSave()"
+          [disabled]="disabled || isSubmitting"
+          class="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-lg text-sm font-semibold text-slate-950 bg-amber-500 hover:bg-amber-400 active:bg-amber-600 shadow-sm hover:shadow focus:outline-none focus:ring-2 focus:ring-amber-500/40 transition-all duration-150 disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
+        >
+          <svg
+            *ngIf="isSubmitting"
+            class="animate-spin -ml-0.5 h-4 w-4 text-slate-950"
+            xmlns="http://www.w3.org/2000/svg"
+            fill="none"
+            viewBox="0 0 24 24"
+          >
+            <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+            <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+          </svg>
+          <span>{{ isSubmitting ? 'Salvando...' : saveText }}</span>
         </button>
       </div>
     </form>

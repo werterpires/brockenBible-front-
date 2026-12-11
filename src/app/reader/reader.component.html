@@ -1,0 +1,902 @@
+<div class="relative min-h-[calc(100vh-14rem)] pb-24" (click)="clearSelection()">
+  <!-- Reader Top Toolbar (Sticky) -->
+  <header
+    class="sticky top-16 z-30 mb-6 -mx-4 sm:-mx-6 lg:-mx-8 px-4 sm:px-6 lg:px-8 py-3 bg-white/95 dark:bg-academic-dark/95 backdrop-blur border-b border-slate-200 dark:border-slate-800 shadow-sm transition-colors duration-200"
+    (click)="$event.stopPropagation()"
+  >
+    <div class="flex flex-wrap items-center justify-between gap-3">
+      
+      <!-- Left: Book & Chapter Selectors & Quick Nav -->
+      <div class="flex flex-wrap items-center gap-2">
+        
+        <!-- Book Picker Dropdown Button -->
+        <div class="relative">
+          <button
+            type="button"
+            (click)="toggleBookPicker()"
+            class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-lg text-sm font-semibold bg-slate-100 dark:bg-academic-dark-800 hover:bg-slate-200 dark:hover:bg-slate-700/70 text-slate-800 dark:text-slate-100 border border-slate-300 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-amber-500/50 transition shadow-xs"
+            [attr.aria-expanded]="isBookPickerOpen()"
+            title="Selecionar livro da Bíblia"
+          >
+            <!-- Scroll / Book SVG Icon -->
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 text-amber-600 dark:text-amber-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1-2.5-2.5Z"/>
+              <path d="M6 6h10"/>
+              <path d="M6 10h10"/>
+            </svg>
+            <span class="font-serif">
+              {{ selectedBook()?.bookCompleteName || 'Selecionar Livro' }}
+            </span>
+            <span *ngIf="selectedBook()" class="text-xs text-slate-400 font-sans">
+              ({{ selectedBook()?.bookAbbr }})
+            </span>
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5 text-slate-400 ml-1" viewBox="0 0 20 20" fill="currentColor">
+              <path fill-rule="evenodd" d="M5.23 7.21a.75.75 0 011.06.02L10 11.168l3.71-3.938a.75.75 0 111.08 1.04l-4.25 4.5a.75.75 0 01-1.08 0l-4.25-4.5a.75.75 0 01.02-1.06z" clip-rule="evenodd"/>
+            </svg>
+          </button>
+
+          <!-- Book Picker Popover Menu -->
+          <div
+            *ngIf="isBookPickerOpen()"
+            class="absolute left-0 mt-2 w-80 max-h-96 overflow-hidden rounded-xl bg-white dark:bg-academic-exegetical-surface border border-slate-200 dark:border-slate-700 shadow-xl z-50 flex flex-col animate-in fade-in slide-in-from-top-2 duration-150"
+          >
+            <!-- Search Input Inside Dropdown -->
+            <div class="p-2.5 border-b border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-academic-dark">
+              <div class="relative">
+                <input
+                  type="text"
+                  [(ngModel)]="bookSearch"
+                  placeholder="Pesquisar livro..."
+                  class="w-full pl-8 pr-3 py-1.5 text-xs rounded-md bg-white dark:bg-academic-dark-800 border border-slate-200 dark:border-slate-700 text-slate-800 dark:text-slate-100 placeholder-slate-400 focus:outline-none focus:ring-1 focus:ring-amber-500"
+                  (click)="$event.stopPropagation()"
+                />
+                <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 absolute left-2.5 top-2 text-slate-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
+                </svg>
+              </div>
+            </div>
+
+            <!-- Grouped Books List -->
+            <div class="overflow-y-auto max-h-72 p-2 divide-y divide-slate-100 dark:divide-slate-800/60">
+              <div *ngFor="let group of groupedBooks()" class="py-1.5 first:pt-0">
+                <div class="px-2 py-1 text-[11px] font-semibold uppercase tracking-wider text-amber-700 dark:text-amber-400">
+                  {{ group.name }}
+                </div>
+                <div class="grid grid-cols-2 gap-1 mt-1">
+                  <button
+                    *ngFor="let book of group.books"
+                    type="button"
+                    (click)="selectBook(book.bookId)"
+                    [ngClass]="{
+                      'bg-amber-500/15 text-amber-600 dark:text-amber-400 font-bold': selectedBookId() === book.bookId
+                    }"
+                    class="text-left px-2 py-1.5 text-xs rounded-md hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-300 truncate transition"
+                  >
+                    <span class="font-medium">{{ book.bookReducedName }}</span>
+                    <span class="text-[10px] text-slate-400 ml-1">({{ book.bookAbbr }})</span>
+                  </button>
+                </div>
+              </div>
+
+              <div *ngIf="groupedBooks().length === 0" class="p-4 text-center text-xs text-slate-500">
+                Nenhum livro encontrado para "{{ bookSearch() }}".
+              </div>
+            </div>
+
+            <!-- Book Picker Quick Management Link -->
+            <div class="p-2 border-t border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-academic-dark flex items-center justify-between">
+              <span class="text-[11px] text-slate-500 dark:text-slate-400">Estrutura & Cânon</span>
+              <a
+                routerLink="/livros"
+                (click)="isBookPickerOpen.set(false)"
+                class="text-[11px] font-semibold text-amber-600 dark:text-amber-400 hover:text-amber-700 dark:hover:text-amber-300 inline-flex items-center gap-1 transition"
+                title="Ir para o catálogo e gerenciamento de livros bíblicos"
+              >
+                <span>Gerenciar Livros</span>
+                <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5" viewBox="0 0 20 20" fill="currentColor">
+                  <path fill-rule="evenodd" d="M3 10a.75.75 0 01.75-.75h10.638L10.23 5.29a.75.75 0 111.04-1.08l5.5 5.25a.75.75 0 010 1.08l-5.5 5.25a.75.75 0 11-1.04-1.08l4.158-3.96H3.75A.75.75 0 013 10z" clip-rule="evenodd" />
+                </svg>
+              </a>
+            </div>
+          </div>
+        </div>
+
+        <!-- Chapter Nav & Quick Picker -->
+        <div class="flex items-center bg-slate-100 dark:bg-academic-dark-800 rounded-lg border border-slate-300 dark:border-slate-700 p-0.5">
+          <!-- Previous Chapter Button -->
+          <button
+            type="button"
+            (click)="goToPreviousChapter()"
+            [disabled]="!hasPreviousChapter()"
+            [ngClass]="{
+              'opacity-40 cursor-not-allowed': !hasPreviousChapter()
+            }"
+            class="p-1.5 rounded-md text-slate-600 dark:text-slate-300 hover:text-amber-600 dark:hover:text-amber-400 hover:bg-white dark:hover:bg-slate-700 transition"
+            title="Capítulo anterior"
+            aria-label="Capítulo anterior"
+          >
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 20 20" fill="currentColor">
+              <path fill-rule="evenodd" d="M12.79 5.23a.75.75 0 01-.02 1.06L8.832 10l3.938 3.71a.75.75 0 11-1.04 1.08l-4.5-4.25a.75.75 0 010-1.08l4.5-4.25a.75.75 0 011.06.02z" clip-rule="evenodd"/>
+            </svg>
+          </button>
+
+          <!-- Chapter Dropdown Trigger -->
+          <div class="relative">
+            <button
+              type="button"
+              (click)="toggleChapterPicker()"
+              class="px-2.5 py-1 text-xs font-semibold text-slate-800 dark:text-slate-200 hover:text-amber-600 dark:hover:text-amber-400 flex items-center gap-1 transition"
+              title="Selecionar capítulo"
+            >
+              <span>Capítulo {{ selectedChapter()?.chapterNumber || '-' }}</span>
+              <svg xmlns="http://www.w3.org/2000/svg" class="w-3 h-3 text-slate-400" viewBox="0 0 20 20" fill="currentColor">
+                <path fill-rule="evenodd" d="M5.23 7.21a.75.75 0 011.06.02L10 11.168l3.71-3.938a.75.75 0 111.08 1.04l-4.25 4.5a.75.75 0 01-1.08 0l-4.25-4.5a.75.75 0 01.02-1.06z" clip-rule="evenodd"/>
+              </svg>
+            </button>
+
+            <!-- Chapter Quick-Grid Popover -->
+            <div
+              *ngIf="isChapterPickerOpen()"
+              class="absolute left-0 mt-2 w-64 max-h-72 overflow-y-auto p-3 rounded-xl bg-white dark:bg-academic-exegetical-surface border border-slate-200 dark:border-slate-700 shadow-xl z-50 animate-in fade-in duration-150"
+            >
+              <div class="text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-2">
+                Capítulos de {{ selectedBook()?.bookReducedName }}
+              </div>
+              <div class="grid grid-cols-5 gap-1.5">
+                <button
+                  *ngFor="let ch of chapters()"
+                  type="button"
+                  (click)="selectChapter(ch.chapterId)"
+                  [ngClass]="{
+                    'bg-amber-500 text-white font-bold': selectedChapterId() === ch.chapterId
+                  }"
+                  class="h-8 rounded-lg text-xs flex items-center justify-center font-medium bg-slate-100 dark:bg-academic-dark-800 hover:bg-amber-500/20 text-slate-700 dark:text-slate-300 transition"
+                >
+                  {{ ch.chapterNumber }}
+                </button>
+              </div>
+              <div *ngIf="chapters().length === 0" class="text-xs text-slate-500 py-2 text-center">
+                Nenhum capítulo cadastrado.
+              </div>
+            </div>
+          </div>
+
+          <!-- Next Chapter Button -->
+          <button
+            type="button"
+            (click)="goToNextChapter()"
+            [disabled]="!hasNextChapter()"
+            [ngClass]="{
+              'opacity-40 cursor-not-allowed': !hasNextChapter()
+            }"
+            class="p-1.5 rounded-md text-slate-600 dark:text-slate-300 hover:text-amber-600 dark:hover:text-amber-400 hover:bg-white dark:hover:bg-slate-700 transition"
+            title="Capítulo seguinte"
+            aria-label="Capítulo seguinte"
+          >
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 20 20" fill="currentColor">
+              <path fill-rule="evenodd" d="M7.21 14.77a.75.75 0 01.02-1.06L11.168 10 7.23 6.29a.75.75 0 111.04-1.08l4.5 4.25a.75.75 0 010 1.08l-4.5 4.25a.75.75 0 01-1.06-.02z" clip-rule="evenodd"/>
+            </svg>
+          </button>
+        </div>
+
+        <!-- Primary Version Selector -->
+        <div class="flex items-center gap-1">
+          <select
+            [ngModel]="selectedPrimaryVersionId()"
+            (ngModelChange)="selectPrimaryVersion($event ? +$event : null)"
+            class="text-xs font-semibold rounded-lg bg-slate-100 dark:bg-academic-dark-800 border border-slate-300 dark:border-slate-700 text-slate-800 dark:text-slate-200 px-2.5 py-1.5 focus:outline-none focus:ring-2 focus:ring-amber-500/50 transition cursor-pointer"
+            title="Versão Principal"
+          >
+            <option [ngValue]="null">Texto Base</option>
+            <option *ngFor="let ver of versions()" [value]="ver.versionId">
+              {{ ver.versionAbbr }} - {{ ver.versionName }}
+            </option>
+          </select>
+
+          <!-- Quick Version Management Link -->
+          <a
+            routerLink="/versoes"
+            class="p-1.5 rounded-lg text-slate-500 hover:text-amber-600 dark:text-slate-400 dark:hover:text-amber-400 hover:bg-slate-100 dark:hover:bg-slate-800 border border-transparent hover:border-slate-300 dark:hover:border-slate-700 transition"
+            title="Gerenciar Versões e Testemunhas Textuais"
+            aria-label="Gerenciar Versões"
+          >
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <rect width="18" height="18" x="3" y="3" rx="2" />
+              <path stroke-linecap="round" stroke-linejoin="round" d="M3 9h18M9 21V9" />
+            </svg>
+          </a>
+        </div>
+
+        <!-- Secondary Version Selector (when in parallel view) -->
+        <div *ngIf="viewMode() === 'parallel'" class="flex items-center animate-in fade-in duration-200">
+          <span class="text-xs text-slate-400 mr-1.5 font-medium">Paralela:</span>
+          <select
+            [ngModel]="selectedSecondaryVersionId()"
+            (ngModelChange)="selectSecondaryVersion($event ? +$event : null)"
+            class="text-xs font-semibold rounded-lg bg-amber-500/10 dark:bg-amber-500/15 border border-amber-500/40 text-amber-900 dark:text-amber-200 px-2.5 py-1.5 focus:outline-none focus:ring-2 focus:ring-amber-500/50 transition cursor-pointer"
+            title="Versão Paralela de Comparação"
+          >
+            <option *ngFor="let ver of versions()" [value]="ver.versionId">
+              {{ ver.versionAbbr }} - {{ ver.versionName }}
+            </option>
+          </select>
+        </div>
+
+      </div>
+
+      <!-- Right: View Modes & Typography Layout Controls -->
+      <div class="flex items-center gap-1.5">
+
+        <!-- Multi-Pane / Parallel Toggle -->
+        <button
+          type="button"
+          (click)="toggleViewMode()"
+          [ngClass]="{
+            'bg-amber-500/15 border-amber-500/50 text-amber-600 dark:text-amber-400': viewMode() === 'parallel'
+          }"
+          class="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium rounded-lg border border-slate-300 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-300 transition"
+          title="Alternar entre Leitura Única e Paralela Multi-painel"
+        >
+          <!-- Split Pane Icon -->
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <rect width="18" height="18" x="3" y="3" rx="2"/>
+            <path d="M12 3v18"/>
+          </svg>
+          <span class="hidden sm:inline">
+            {{ viewMode() === 'parallel' ? 'Paralelo' : 'Único' }}
+          </span>
+        </button>
+
+        <!-- Layout Style: Paragraph vs Verse-by-verse -->
+        <div class="flex items-center bg-slate-100 dark:bg-academic-dark-800 rounded-lg border border-slate-300 dark:border-slate-700 p-0.5">
+          <!-- Paragraph Mode Button -->
+          <button
+            type="button"
+            (click)="setLayoutStyle('paragraph')"
+            [ngClass]="{
+              'bg-white dark:bg-slate-700 text-amber-600 dark:text-amber-400 shadow-xs': layoutStyle() === 'paragraph'
+            }"
+            class="p-1.5 rounded-md text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition"
+            title="Modo Parágrafo Contínuo"
+            aria-label="Modo Parágrafo"
+          >
+            <!-- Align Left / Paragraph Icon -->
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <line x1="21" x2="3" y1="6" y2="6"/>
+              <line x1="15" x2="3" y1="12" y2="12"/>
+              <line x1="17" x2="3" y1="18" y2="18"/>
+            </svg>
+          </button>
+
+          <!-- Verse-by-Verse Mode Button -->
+          <button
+            type="button"
+            (click)="setLayoutStyle('verse-by-verse')"
+            [ngClass]="{
+              'bg-white dark:bg-slate-700 text-amber-600 dark:text-amber-400 shadow-xs': layoutStyle() === 'verse-by-verse'
+            }"
+            class="p-1.5 rounded-md text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition"
+            title="Modo Versículo a Versículo"
+            aria-label="Modo Versículo a Versículo"
+          >
+            <!-- List Numbers Icon -->
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <line x1="10" x2="21" y1="6" y2="6"/>
+              <line x1="10" x2="21" y1="12" y2="12"/>
+              <line x1="10" x2="21" y1="18" y2="18"/>
+              <path d="M4 6h1v4"/>
+              <path d="M4 10h2"/>
+              <path d="M6 18H4c0-1 2-2 2-3s-1-1.5-2-1"/>
+            </svg>
+          </button>
+        </div>
+
+        <!-- Verse Numbers Toggle -->
+        <button
+          type="button"
+          (click)="toggleVerseNumbers()"
+          [ngClass]="{
+            'bg-amber-500/15 text-amber-600 dark:text-amber-400': showVerseNumbers()
+          }"
+          class="p-1.5 rounded-lg border border-slate-300 dark:border-slate-700 text-xs font-bold text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 transition"
+          title="Alternar numeração de versículos"
+        >
+          #
+        </button>
+
+        <!-- Font Size Controls (A- / A+) -->
+        <div class="flex items-center bg-slate-100 dark:bg-academic-dark-800 rounded-lg border border-slate-300 dark:border-slate-700 p-0.5">
+          <button
+            type="button"
+            (click)="decreaseFontSize()"
+            class="px-2 py-1 text-xs font-medium text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition"
+            title="Diminuir tamanho da fonte"
+            aria-label="Diminuir fonte"
+          >
+            A-
+          </button>
+          <button
+            type="button"
+            (click)="increaseFontSize()"
+            class="px-2 py-1 text-xs font-bold text-slate-700 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white transition"
+            title="Aumentar tamanho da fonte"
+            aria-label="Aumentar fonte"
+          >
+            A+
+          </button>
+        </div>
+
+        <!-- Exegetical Side Drawer Toggle Button -->
+        <button
+          type="button"
+          (click)="toggleExegeticalDrawer()"
+          [ngClass]="{
+            'bg-amber-500/20 border-amber-500/60 text-amber-700 dark:text-amber-400 font-bold shadow-xs': isExegeticalDrawerOpen(),
+            'border-slate-300 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-300': !isExegeticalDrawerOpen()
+          }"
+          class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg border transition"
+          title="Abrir ou fechar o painel exegético lateral de morfologia e proposições"
+          aria-label="Painel Exegético"
+        >
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 text-amber-600 dark:text-amber-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253" />
+          </svg>
+          <span class="hidden sm:inline">Painel Exegético</span>
+          <span *ngIf="selectedVerse()?.originalsOnVerse && (selectedVerse()?.originalsOnVerse)!.length > 0" class="text-[10px] px-1.5 py-0.2 rounded-full bg-violet-500/15 text-violet-700 dark:text-violet-300">
+            {{ selectedVerse()?.originalsOnVerse?.length }}
+          </span>
+        </button>
+
+      </div>
+    </div>
+  </header>
+
+  <!-- Error Alert Banner -->
+  <div
+    *ngIf="errorMessage()"
+    class="mb-6 p-4 rounded-xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800/80 text-rose-800 dark:text-rose-200 text-sm flex items-start gap-3"
+  >
+    <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5 text-rose-600 shrink-0 mt-0.5" viewBox="0 0 20 20" fill="currentColor">
+      <path fill-rule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-8-5a.75.75 0 01.75.75v4.5a.75.75 0 01-1.5 0v-4.5A.75.75 0 0110 5zm0 10a1 1 0 100-2 1 1 0 000 2z" clip-rule="evenodd"/>
+    </svg>
+    <div class="flex-1">
+      <p class="font-medium">{{ errorMessage() }}</p>
+      <button
+        type="button"
+        (click)="loadBooks()"
+        class="mt-2 text-xs font-semibold text-rose-700 dark:text-rose-300 underline hover:text-rose-900"
+      >
+        Tentar reconectar
+      </button>
+    </div>
+  </div>
+
+  <!-- Loading State Indicator -->
+  <div *ngIf="isLoadingVerses()" class="space-y-4 py-8 animate-pulse max-w-4xl mx-auto">
+    <div class="h-8 w-48 bg-slate-200 dark:bg-slate-800 rounded-lg mb-6"></div>
+    <div class="h-4 w-full bg-slate-200 dark:bg-slate-800 rounded"></div>
+    <div class="h-4 w-5/6 bg-slate-200 dark:bg-slate-800 rounded"></div>
+    <div class="h-4 w-4/6 bg-slate-200 dark:bg-slate-800 rounded"></div>
+    <div class="h-4 w-full bg-slate-200 dark:bg-slate-800 rounded pt-4"></div>
+    <div class="h-4 w-3/4 bg-slate-200 dark:bg-slate-800 rounded"></div>
+  </div>
+
+  <!-- Main Exegetical Reading Content (when loaded) -->
+  <div *ngIf="!isLoadingVerses() && verses().length > 0">
+    
+    <!-- Chapter Header Block -->
+    <div class="mb-8 pb-4 border-b border-slate-200 dark:border-slate-800">
+      <div class="flex flex-col sm:flex-row sm:items-baseline justify-between gap-2">
+        <div>
+          <h1 class="text-3xl sm:text-4xl font-serif font-bold text-slate-900 dark:text-slate-100 tracking-tight">
+            {{ selectedBook()?.bookCompleteName }} {{ selectedChapter()?.chapterNumber }}
+          </h1>
+          <p
+            *ngIf="selectedChapter()?.chapterSummary"
+            class="text-sm sm:text-base text-slate-600 dark:text-slate-400 italic mt-1 font-serif"
+          >
+            {{ selectedChapter()?.chapterSummary }}
+          </p>
+        </div>
+
+        <!-- Versions & Exegetical Indicators Pills -->
+        <div class="flex items-center gap-2 text-xs">
+          <span class="inline-flex items-center px-2 py-0.5 rounded-md font-semibold bg-amber-500/10 text-amber-700 dark:text-amber-300 border border-amber-500/20">
+            {{ selectedPrimaryVersion()?.versionAbbr || 'Texto Base' }}
+          </span>
+          <span *ngIf="viewMode() === 'parallel'" class="text-slate-400">vs</span>
+          <span
+            *ngIf="viewMode() === 'parallel'"
+            class="inline-flex items-center px-2 py-0.5 rounded-md font-semibold bg-sky-500/10 text-sky-700 dark:text-sky-300 border border-sky-500/20"
+          >
+            {{ selectedSecondaryVersion()?.versionAbbr || 'Versão 2' }}
+          </span>
+        </div>
+      </div>
+    </div>
+
+    <!-- ============================================== -->
+    <!-- VIEW MODE 1: SINGLE PANE DISPLAY              -->
+    <!-- ============================================== -->
+    <div *ngIf="viewMode() === 'single'" class="max-w-4xl mx-auto">
+      
+      <!-- Option A: Continuous Paragraph Flow -->
+      <div
+        *ngIf="layoutStyle() === 'paragraph'"
+        class="font-serif text-slate-800 dark:text-slate-200 scripture-reading-flow {{ fontSizeClass() }}"
+      >
+        <ng-container *ngFor="let verse of verses()">
+          <!-- Verse Number Superscript -->
+          <sup
+            *ngIf="showVerseNumbers()"
+            (click)="copyVerseText(verse)"
+            class="font-sans font-bold text-xs select-none mr-1.5 px-1 py-0.5 rounded bg-amber-500/10 text-amber-700 dark:text-amber-400 cursor-pointer hover:bg-amber-500/25 transition"
+            title="Versículo {{ verse.verseNumber }} (Clique para copiar)"
+          >
+            {{ verse.verseNumber }}
+          </sup>
+
+          <!-- Clickable Words in Verse -->
+          <ng-container *ngFor="let token of getVerseTokensForVersion(verse, selectedPrimaryVersionId())">
+            <span *ngIf="token.leadingPunctuation">{{ token.leadingPunctuation }}</span>
+            <span
+              (click)="selectWord(token, verse, $event)"
+              [class.word-selected]="isSelectedWord(token)"
+              [class.has-original]="token.original && showApparatusIndicators()"
+              class="reader-word inline-block cursor-pointer px-0.5 rounded transition duration-150 hover:bg-amber-500/20 dark:hover:bg-amber-400/25 hover:text-amber-950 dark:hover:text-amber-100"
+              [title]="token.original ? 'Lema: ' + token.original.original?.originalName + ' (' + token.original.original?.root?.rootWord + ')' : token.cleanWord"
+            >
+              {{ token.cleanWord }}
+            </span>
+            <span *ngIf="token.trailingPunctuation">{{ token.trailingPunctuation }}</span>
+            <span> </span>
+          </ng-container>
+        </ng-container>
+      </div>
+
+      <!-- Option B: Verse-by-Verse List Mode -->
+      <div *ngIf="layoutStyle() === 'verse-by-verse'" class="space-y-4">
+        <div
+          *ngFor="let verse of verses()"
+          class="p-4 rounded-xl bg-white dark:bg-academic-exegetical-surface border border-slate-200/90 dark:border-slate-800/80 shadow-xs hover:border-amber-500/30 transition-all duration-150 flex items-start gap-4"
+        >
+          <!-- Verse Number Badge -->
+          <button
+            type="button"
+            (click)="copyVerseText(verse)"
+            class="shrink-0 w-8 h-8 rounded-lg bg-amber-500/10 text-amber-700 dark:text-amber-400 border border-amber-500/25 flex items-center justify-center font-sans font-bold text-xs hover:scale-105 transition"
+            title="Clique para copiar versículo"
+          >
+            {{ verse.verseNumber }}
+          </button>
+
+          <!-- Verse Text Container with Clickable Words -->
+          <div class="flex-1 font-serif text-slate-800 dark:text-slate-200 {{ fontSizeClass() }}">
+            <ng-container *ngFor="let token of getVerseTokensForVersion(verse, selectedPrimaryVersionId())">
+              <span *ngIf="token.leadingPunctuation">{{ token.leadingPunctuation }}</span>
+              <span
+                (click)="selectWord(token, verse, $event)"
+                [class.word-selected]="isSelectedWord(token)"
+                [class.has-original]="token.original && showApparatusIndicators()"
+                class="reader-word inline-block cursor-pointer px-0.5 rounded transition duration-150 hover:bg-amber-500/20 dark:hover:bg-amber-400/25 hover:text-amber-950 dark:hover:text-amber-100"
+              >
+                {{ token.cleanWord }}
+              </span>
+              <span *ngIf="token.trailingPunctuation">{{ token.trailingPunctuation }}</span>
+              <span> </span>
+            </ng-container>
+
+            <!-- Verse Meta Pills (versions count & original words count) & Exegetical Action -->
+            <div class="flex items-center justify-between gap-2 mt-2 pt-2 border-t border-slate-100 dark:border-slate-800/50 text-[11px] font-sans text-slate-400">
+              <div class="flex items-center gap-2">
+                <span *ngIf="verse.verseOnVersions && verse.verseOnVersions.length > 0" class="inline-flex items-center gap-1">
+                  <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
+                  {{ verse.verseOnVersions.length }} testemunhas textuais
+                </span>
+                <span *ngIf="verse.originalsOnVerse && verse.originalsOnVerse.length > 0" class="inline-flex items-center gap-1 text-amber-600 dark:text-amber-400">
+                  <span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span>
+                  {{ verse.originalsOnVerse.length }} lemas originais anotados
+                </span>
+              </div>
+
+              <!-- Button to open Exegetical Drawer for this verse -->
+              <button
+                type="button"
+                (click)="openExegeticalDrawer(null, verse)"
+                class="inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-[11px] font-semibold text-amber-700 dark:text-amber-400 bg-amber-500/10 hover:bg-amber-500/20 border border-amber-500/25 transition active:scale-95"
+                title="Abrir aparato exegético, morfologia e proposições para este versículo"
+              >
+                <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5 text-amber-600 dark:text-amber-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253" />
+                </svg>
+                Exegese
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ============================================== -->
+    <!-- VIEW MODE 2: MULTI-PANE / PARALLEL DISPLAY     -->
+    <!-- ============================================== -->
+    <div *ngIf="viewMode() === 'parallel'" class="w-full">
+      <!-- Two Columns Header -->
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-4">
+        <!-- Pane 1 Header -->
+        <div class="flex items-center justify-between pb-2 border-b-2 border-amber-500/60">
+          <span class="font-serif font-bold text-sm text-slate-800 dark:text-slate-200">
+            {{ selectedPrimaryVersion()?.versionName || 'Texto Base (Almeida)' }}
+          </span>
+          <span class="text-xs font-semibold px-2 py-0.5 rounded bg-amber-500/10 text-amber-700 dark:text-amber-400 border border-amber-500/20">
+            {{ selectedPrimaryVersion()?.versionAbbr || 'Base' }}
+          </span>
+        </div>
+
+        <!-- Pane 2 Header -->
+        <div class="flex items-center justify-between pb-2 border-b-2 border-sky-500/60">
+          <span class="font-serif font-bold text-sm text-slate-800 dark:text-slate-200">
+            {{ selectedSecondaryVersion()?.versionName || 'Versão Paralela' }}
+          </span>
+          <span class="text-xs font-semibold px-2 py-0.5 rounded bg-sky-500/10 text-sky-700 dark:text-sky-300 border border-sky-500/20">
+            {{ selectedSecondaryVersion()?.versionAbbr || 'Paralela' }}
+          </span>
+        </div>
+      </div>
+
+      <!-- Synchronized Verses Grid -->
+      <div class="space-y-4">
+        <div
+          *ngFor="let verse of verses()"
+          class="grid grid-cols-1 lg:grid-cols-2 gap-4 lg:gap-6 p-4 rounded-xl bg-white dark:bg-academic-exegetical-surface border border-slate-200/90 dark:border-slate-800/80 shadow-xs"
+        >
+          <!-- Left Column (Primary Version) -->
+          <div class="flex items-start gap-3">
+            <span class="shrink-0 font-sans font-bold text-xs px-2 py-0.5 rounded bg-amber-500/10 text-amber-700 dark:text-amber-400 border border-amber-500/20">
+              {{ verse.verseNumber }}
+            </span>
+            <div class="flex-1 font-serif text-slate-800 dark:text-slate-200 {{ fontSizeClass() }}">
+              <ng-container *ngFor="let token of getVerseTokensForVersion(verse, selectedPrimaryVersionId())">
+                <span *ngIf="token.leadingPunctuation">{{ token.leadingPunctuation }}</span>
+                <span
+                  (click)="selectWord(token, verse, $event)"
+                  [class.word-selected]="isSelectedWord(token)"
+                  [class.has-original]="token.original && showApparatusIndicators()"
+                  class="reader-word inline-block cursor-pointer px-0.5 rounded transition duration-150 hover:bg-amber-500/20 dark:hover:bg-amber-400/25"
+                >
+                  {{ token.cleanWord }}
+                </span>
+                <span *ngIf="token.trailingPunctuation">{{ token.trailingPunctuation }}</span>
+                <span> </span>
+              </ng-container>
+            </div>
+          </div>
+
+          <!-- Right Column (Secondary Version) -->
+          <div class="flex items-start gap-3 pt-3 lg:pt-0 border-t lg:border-t-0 border-slate-100 dark:border-slate-800/80">
+            <span class="shrink-0 font-sans font-bold text-xs px-2 py-0.5 rounded bg-sky-500/10 text-sky-700 dark:text-sky-400 border border-sky-500/20">
+              {{ verse.verseNumber }}
+            </span>
+            <div class="flex-1 font-serif text-slate-800 dark:text-slate-200 {{ fontSizeClass() }}">
+              <ng-container *ngFor="let token of getVerseTokensForVersion(verse, selectedSecondaryVersionId())">
+                <span *ngIf="token.leadingPunctuation">{{ token.leadingPunctuation }}</span>
+                <span
+                  (click)="selectWord(token, verse, $event)"
+                  [class.word-selected]="isSelectedWord(token)"
+                  class="reader-word inline-block cursor-pointer px-0.5 rounded transition duration-150 hover:bg-sky-500/20 dark:hover:bg-sky-400/25"
+                >
+                  {{ token.cleanWord }}
+                </span>
+                <span *ngIf="token.trailingPunctuation">{{ token.trailingPunctuation }}</span>
+                <span> </span>
+              </ng-container>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Chapter Bottom Stepper Navigation -->
+    <div class="mt-12 pt-6 border-t border-slate-200 dark:border-slate-800 flex items-center justify-between">
+      <button
+        type="button"
+        (click)="goToPreviousChapter()"
+        [disabled]="!hasPreviousChapter()"
+        [ngClass]="{
+          'opacity-40 cursor-not-allowed': !hasPreviousChapter()
+        }"
+        class="inline-flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-semibold bg-slate-100 dark:bg-academic-dark-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-200 border border-slate-300 dark:border-slate-700 transition"
+      >
+        <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 20 20" fill="currentColor">
+          <path fill-rule="evenodd" d="M12.79 5.23a.75.75 0 01-.02 1.06L8.832 10l3.938 3.71a.75.75 0 11-1.04 1.08l-4.5-4.25a.75.75 0 010-1.08l4.5-4.25a.75.75 0 011.06.02z" clip-rule="evenodd"/>
+        </svg>
+        <span>Capítulo Anterior</span>
+      </button>
+
+      <span class="text-xs text-slate-500 dark:text-slate-400 font-sans">
+        {{ selectedBook()?.bookCompleteName }} • Capítulo {{ selectedChapter()?.chapterNumber }}
+      </span>
+
+      <button
+        type="button"
+        (click)="goToNextChapter()"
+        [disabled]="!hasNextChapter()"
+        [ngClass]="{
+          'opacity-40 cursor-not-allowed': !hasNextChapter()
+        }"
+        class="inline-flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-semibold bg-slate-100 dark:bg-academic-dark-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-200 border border-slate-300 dark:border-slate-700 transition"
+      >
+        <span>Próximo Capítulo</span>
+        <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 20 20" fill="currentColor">
+          <path fill-rule="evenodd" d="M7.21 14.77a.75.75 0 01.02-1.06L11.168 10 7.23 6.29a.75.75 0 111.04-1.08l4.5 4.25a.75.75 0 010 1.08l-4.5 4.25a.75.75 0 01-1.06-.02z" clip-rule="evenodd"/>
+        </svg>
+      </button>
+    </div>
+
+    <!-- Study Hub & Management Context Strip -->
+    <div class="mt-8 pt-6 border-t border-slate-200/80 dark:border-slate-800/80">
+      <div class="p-4 rounded-xl bg-slate-100/70 dark:bg-academic-dark-800/60 border border-slate-200/80 dark:border-slate-800 flex flex-col md:flex-row items-center justify-between gap-4">
+        <div class="flex items-center gap-3">
+          <div class="w-8 h-8 rounded-lg bg-amber-500/15 text-amber-600 dark:text-amber-400 flex items-center justify-center shrink-0">
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 6.042A8.967 8.967 0 0 0 6 3.75c-1.052 0-2.062.18-3 .512v14.25A8.987 8.987 0 0 1 6 18c2.305 0 4.408.867 6 2.292m0-14.25a8.966 8.966 0 0 1 6-2.292c1.052 0 2.062.18 3 .512v14.25A8.987 8.987 0 0 0 18 18a8.967 8.967 0 0 0-6 2.292m0-14.25v14.25" />
+            </svg>
+          </div>
+          <div>
+            <h4 class="text-xs font-semibold uppercase tracking-wider text-slate-800 dark:text-slate-200">
+              Workspace de Gestão Exegética
+            </h4>
+            <p class="text-xs text-slate-500 dark:text-slate-400">
+              Acesse e gerencie o aparato documental de livros, versões e temas teológicos.
+            </p>
+          </div>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2">
+          <a
+            routerLink="/livros"
+            class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700/80 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 transition shadow-xs"
+          >
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5 text-amber-500" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1-2.5-2.5Z" />
+            </svg>
+            <span>Gerenciar Livros</span>
+          </a>
+          <a
+            routerLink="/versoes"
+            class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700/80 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 transition shadow-xs"
+          >
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5 text-sky-500" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <rect width="18" height="18" x="3" y="3" rx="2" />
+              <path stroke-linecap="round" stroke-linejoin="round" d="M3 9h18M9 21V9" />
+            </svg>
+            <span>Gerenciar Versões</span>
+          </a>
+          <a
+            routerLink="/themes"
+            class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700/80 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 transition shadow-xs"
+          >
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5 text-violet-500" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M9.568 3H5.25A2.25 2.25 0 0 0 3 5.25v4.318c0 .597.237 1.17.659 1.591l9.581 9.581c.699.699 1.78.872 2.607.386l3.664-2.155c.827-.486 1.001-1.567.302-2.266L10.23 7.124A2.25 2.25 0 0 0 8.639 6.465H5.25" />
+            </svg>
+            <span>Gerenciar Temas</span>
+          </a>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Empty Verses State -->
+  <div
+    *ngIf="!isLoadingVerses() && verses().length === 0"
+    class="py-12 text-center max-w-xl mx-auto"
+  >
+    <div class="w-14 h-14 mx-auto rounded-2xl bg-amber-500/10 text-amber-600 dark:text-amber-400 flex items-center justify-center mb-4 border border-amber-500/20 shadow-sm">
+      <svg xmlns="http://www.w3.org/2000/svg" class="w-7 h-7" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"/>
+      </svg>
+    </div>
+    <h3 class="text-lg font-serif font-bold text-slate-800 dark:text-slate-100 mb-1">
+      {{ selectedBook() ? 'Nenhum versículo disponível' : 'Bem-vindo ao BrokenBible' }}
+    </h3>
+    <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mb-6 max-w-md mx-auto leading-relaxed">
+      <span *ngIf="selectedBook()">
+        Ainda não foram registrados versículos para {{ selectedBook()?.bookCompleteName }} capítulo {{ selectedChapter()?.chapterNumber }}.
+      </span>
+      <span *ngIf="!selectedBook()">
+        Selecione um livro e capítulo acima para iniciar o estudo, ou navegue pelo hub para gerenciar livros, versões e temas teológicos.
+      </span>
+    </p>
+
+    <div class="flex flex-wrap items-center justify-center gap-2 mb-8">
+      <button
+        *ngIf="chapters().length > 0 && selectedChapterId() !== chapters()[0].chapterId"
+        type="button"
+        (click)="selectChapter(chapters()[0].chapterId)"
+        class="px-4 py-2 rounded-lg text-xs font-semibold bg-amber-600 text-white hover:bg-amber-700 shadow-sm transition"
+      >
+        Ir para o Capítulo 1
+      </button>
+    </div>
+
+    <!-- Quick Navigation Hub Cards -->
+    <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 text-left pt-6 border-t border-slate-200 dark:border-slate-800">
+      <a
+        routerLink="/livros"
+        class="group p-3.5 rounded-xl bg-white dark:bg-academic-exegetical-surface border border-slate-200 dark:border-slate-800 hover:border-amber-500/50 hover:shadow-md transition"
+      >
+        <div class="w-8 h-8 rounded-lg bg-amber-500/10 text-amber-600 dark:text-amber-400 flex items-center justify-center mb-2 group-hover:scale-105 transition-transform">
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1-2.5-2.5Z" />
+          </svg>
+        </div>
+        <div class="font-semibold text-xs text-slate-800 dark:text-slate-200 group-hover:text-amber-600 dark:group-hover:text-amber-400 transition">
+          Cânon & Livros
+        </div>
+        <div class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
+          Consultar e gerenciar livros bíblicos
+        </div>
+      </a>
+
+      <a
+        routerLink="/versoes"
+        class="group p-3.5 rounded-xl bg-white dark:bg-academic-exegetical-surface border border-slate-200 dark:border-slate-800 hover:border-sky-500/50 hover:shadow-md transition"
+      >
+        <div class="w-8 h-8 rounded-lg bg-sky-500/10 text-sky-600 dark:text-sky-400 flex items-center justify-center mb-2 group-hover:scale-105 transition-transform">
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <rect width="18" height="18" x="3" y="3" rx="2" />
+            <path stroke-linecap="round" stroke-linejoin="round" d="M3 9h18M9 21V9" />
+          </svg>
+        </div>
+        <div class="font-semibold text-xs text-slate-800 dark:text-slate-200 group-hover:text-sky-600 dark:group-hover:text-sky-400 transition">
+          Versões Textuais
+        </div>
+        <div class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
+          Gerenciar manuscritos e traduções
+        </div>
+      </a>
+
+      <a
+        routerLink="/themes"
+        class="group p-3.5 rounded-xl bg-white dark:bg-academic-exegetical-surface border border-slate-200 dark:border-slate-800 hover:border-violet-500/50 hover:shadow-md transition"
+      >
+        <div class="w-8 h-8 rounded-lg bg-violet-500/10 text-violet-600 dark:text-violet-400 flex items-center justify-center mb-2 group-hover:scale-105 transition-transform">
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9.568 3H5.25A2.25 2.25 0 0 0 3 5.25v4.318c0 .597.237 1.17.659 1.591l9.581 9.581c.699.699 1.78.872 2.607.386l3.664-2.155c.827-.486 1.001-1.567.302-2.266L10.23 7.124A2.25 2.25 0 0 0 8.639 6.465H5.25" />
+          </svg>
+        </div>
+        <div class="font-semibold text-xs text-slate-800 dark:text-slate-200 group-hover:text-violet-600 dark:group-hover:text-violet-400 transition">
+          Temas Teológicos
+        </div>
+        <div class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
+          Explorar proposições e teologia
+        </div>
+      </a>
+    </div>
+  </div>
+
+  <!-- ============================================== -->
+  <!-- FLOATING EXEGETICAL WORD INSPECTOR TRAY        -->
+  <!-- ============================================== -->
+  <div
+    *ngIf="selectedWordToken()"
+    (click)="$event.stopPropagation()"
+    class="fixed bottom-4 left-4 right-4 sm:left-auto sm:right-6 sm:w-[480px] z-50 p-4 rounded-2xl bg-white/95 dark:bg-academic-exegetical-surface/95 backdrop-blur-md border border-amber-500/40 dark:border-amber-500/30 shadow-2xl animate-in slide-in-from-bottom-4 fade-in duration-200"
+  >
+    <div class="flex items-start justify-between gap-3 mb-2">
+      <div class="flex items-center gap-2">
+        <span class="font-serif text-xl font-bold text-amber-700 dark:text-amber-400">
+          {{ selectedWordToken()?.cleanWord }}
+        </span>
+        <span class="text-xs font-sans px-2 py-0.5 rounded-full bg-slate-100 dark:bg-academic-dark-800 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-700">
+          {{ selectedBook()?.bookReducedName }} {{ selectedChapter()?.chapterNumber }}:{{ selectedWordToken()?.verseNumber }}
+        </span>
+        <span class="text-[10px] text-slate-400">
+          #{{ selectedWordToken()?.wordPosition }}
+        </span>
+      </div>
+
+      <!-- Close Tray Button -->
+      <button
+        type="button"
+        (click)="clearSelection()"
+        class="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 p-1 rounded-md transition"
+        title="Fechar inspeção"
+      >
+        <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 20 20" fill="currentColor">
+          <path d="M6.28 5.22a.75.75 0 00-1.06 1.06L8.94 10l-3.72 3.72a.75.75 0 101.06 1.06L10 11.06l3.72 3.72a.75.75 0 101.06-1.06L11.06 10l3.72-3.72a.75.75 0 00-1.06-1.06L10 8.94 6.28 5.22z"/>
+        </svg>
+      </button>
+    </div>
+
+    <!-- Original Language Details (if matched) -->
+    <div *ngIf="selectedWordToken()?.original" class="space-y-2 my-3 p-3 rounded-xl bg-slate-50 dark:bg-academic-dark border border-slate-200 dark:border-slate-800">
+      <div class="flex items-center justify-between">
+        <div class="flex items-center gap-2">
+          <span class="text-xs font-bold text-sky-600 dark:text-sky-400">
+            {{ selectedWordToken()?.original?.original?.originalName }}
+          </span>
+          <span *ngIf="selectedWordToken()?.original?.original?.root" class="text-[10px] font-mono px-1.5 py-0.5 rounded bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20">
+            Raiz: {{ selectedWordToken()?.original?.original?.root?.rootWord }}
+          </span>
+        </div>
+        <span class="text-[10px] font-semibold uppercase tracking-wider text-amber-600 dark:text-amber-400">
+          Aparato Crítico
+        </span>
+      </div>
+
+      <p class="text-xs text-slate-700 dark:text-slate-300">
+        <span class="font-semibold text-slate-500 dark:text-slate-400">Significado: </span>
+        {{ selectedWordToken()?.original?.original?.originalMeaning }}
+      </p>
+
+      <div *ngIf="selectedWordToken()?.original?.apparatus" class="text-xs text-slate-600 dark:text-slate-400 italic bg-amber-500/5 dark:bg-amber-400/5 p-2 rounded-lg border-l-2 border-amber-500">
+        "{{ selectedWordToken()?.original?.apparatus }}"
+      </div>
+    </div>
+
+    <!-- If no direct original match -->
+    <div *ngIf="!selectedWordToken()?.original" class="my-2 text-xs text-slate-500 dark:text-slate-400">
+      Termo vernáculo selecionado. O lema original pode ser investigado pelo aparatus morfológico.
+    </div>
+
+    <!-- Actions Footer -->
+    <div class="flex items-center justify-between pt-2 border-t border-slate-200 dark:border-slate-800/80">
+      <div class="flex flex-wrap items-center gap-2">
+        <button
+          type="button"
+          (click)="openExegeticalDrawer(selectedWordToken(), selectedVerse())"
+          class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold bg-amber-500 hover:bg-amber-600 text-white shadow-xs transition active:scale-95"
+          title="Abrir Análise Morfológica e Proposições no Drawer Lateral"
+        >
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253" />
+          </svg>
+          Morfologia & Proposições
+        </button>
+
+        <button
+          type="button"
+          (click)="copySelectedWord()"
+          class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 dark:bg-academic-dark-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 transition"
+        >
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5" viewBox="0 0 20 20" fill="currentColor">
+            <path d="M7 3.5A1.5 1.5 0 018.5 2h3.879a1.5 1.5 0 011.06.44l3.122 3.12a1.5 1.5 0 01.439 1.061V16.5A1.5 1.5 0 0115.5 18h-7A1.5 1.5 0 017 16.5v-13z"/>
+            <path d="M5 6.5A1.5 1.5 0 003.5 8v10.5A1.5 1.5 0 005 20h7a1.5 1.5 0 001.5-1.5v-1H7A2.5 2.5 0 014.5 15V6.5h.5z"/>
+          </svg>
+          Copiar Citação
+        </button>
+
+        <button
+          *ngIf="selectedVerse()"
+          type="button"
+          (click)="copyVerseText(selectedVerse()!)"
+          class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 dark:bg-academic-dark-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 transition"
+        >
+          Copiar Versículo
+        </button>
+      </div>
+
+      <button
+        type="button"
+        (click)="clearSelection()"
+        class="text-xs text-slate-500 hover:text-slate-800 dark:hover:text-slate-200 transition"
+      >
+        Dispensar
+      </button>
+    </div>
+  </div>
+
+  <!-- ============================================== -->
+  <!-- EXEGETICAL SIDE-DRAWER                         -->
+  <!-- ============================================== -->
+  <app-exegetical-drawer
+    [isOpen]="isExegeticalDrawerOpen()"
+    [selectedWord]="selectedWordToken()"
+    [selectedVerse]="selectedVerse()"
+    [selectedBook]="selectedBook()"
+    [selectedChapter]="selectedChapter()"
+    (close)="closeExegeticalDrawer()"
+    (wordSelected)="selectWord($event, selectedVerse()!)"
+  ></app-exegetical-drawer>
+</div>

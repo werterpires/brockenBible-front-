@@ -1,13 +1,28 @@
 <!doctype html>
-<html lang="en">
+<html lang="pt-BR" class="dark">
 <head>
   <meta charset="utf-8">
-  <title>BrokenBibleFront</title>
+  <title>BrokenBible - Workspace Exegético & Linguístico</title>
   <base href="/">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <link rel="icon" type="image/x-icon" href="favicon.ico">
+  <!-- Prevenção crítica de Theme Flicker (FOUC) na Hidratação SSR -->
+  <script>
+    (function () {
+      try {
+        var stored = localStorage.getItem('broken_bible_theme');
+        if (stored === 'light' || (!stored && window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches)) {
+          document.documentElement.classList.remove('dark');
+        } else {
+          document.documentElement.classList.add('dark');
+        }
+      } catch (e) {
+        document.documentElement.classList.add('dark');
+      }
+    })();
+  </script>
 </head>
-<body>
+<body class="bg-white text-slate-900 dark:bg-academic-dark dark:text-slate-100 transition-colors duration-200">
   <app-root></app-root>
 </body>
 </html>

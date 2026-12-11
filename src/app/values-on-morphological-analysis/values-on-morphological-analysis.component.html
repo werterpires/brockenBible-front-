@@ -1,14 +1,16 @@
-<div class="values-on-morphological-analysis">
+<div class="p-2.5 pt-0 space-y-1.5 border-t border-slate-200/60 dark:border-slate-800/60">
   <div
-    class="value-on-morphological-analysis"
+    class="flex flex-wrap items-center gap-1.5 text-[11px]"
     *ngFor="let valueOnMorphologicalAnalysis of valuesOnMorphologicalAnalysis"
   >
-    <p class="value-on-morphological-analysis-text">
-      {{
-        valueOnMorphologicalAnalysis.possiblePropertyValue?.wordsProperty
-          ?.wordsPropertyName
-      }}: {{ valueOnMorphologicalAnalysis.possiblePropertyValue?.value }} -
-      {{ valueOnMorphologicalAnalysis.possiblePropertyValue?.implication }}
-    </p>
+    <span class="px-2 py-0.5 rounded font-mono font-bold bg-violet-500/10 text-violet-700 dark:text-violet-300 border border-violet-500/20">
+      {{ valueOnMorphologicalAnalysis.possiblePropertyValue?.wordsProperty?.wordsPropertyName }}
+    </span>
+    <span class="font-medium text-slate-800 dark:text-slate-200">
+      {{ valueOnMorphologicalAnalysis.possiblePropertyValue?.value }}
+    </span>
+    <span *ngIf="valueOnMorphologicalAnalysis.possiblePropertyValue?.implication" class="text-slate-500 dark:text-slate-400 italic">
+      ({{ valueOnMorphologicalAnalysis.possiblePropertyValue?.implication }})
+    </span>
   </div>
 </div>

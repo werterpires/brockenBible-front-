@@ -1,5 +1,7 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-
+import { provideHttpClient } from '@angular/common/http';
+import { provideHttpClientTesting } from '@angular/common/http/testing';
+import { provideRouter } from '@angular/router';
 import { RootsComponent } from './roots.component';
 
 describe('RootsComponent', () => {
@@ -8,10 +10,14 @@ describe('RootsComponent', () => {
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
-      imports: [RootsComponent]
-    })
-    .compileComponents();
-    
+      imports: [RootsComponent],
+      providers: [
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        provideRouter([]),
+      ],
+    }).compileComponents();
+
     fixture = TestBed.createComponent(RootsComponent);
     component = fixture.componentInstance;
     fixture.detectChanges();
